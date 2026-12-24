@@ -201,7 +201,7 @@ AI 从你写过的话里，总结你看重什么。说得不准，就点「不�
 
 ## 反馈
 
-遇到问题或有建议，到 [Issues](https://github.com/otyswkydo/gugu-obsidian/issues) 提。小心粘贴私人笔记、截图。
+遇到问题或有建议，到 [Issues](https://github.com/otyswkydo/gugu-obsidian/issues) 提。注意别贴上私人笔记和截图。
 
 ## 方法和许可
 
