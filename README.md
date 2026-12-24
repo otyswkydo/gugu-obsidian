@@ -66,7 +66,7 @@
 
 ### 你看重什么，想去哪里
 
-AI 从你写过的话里，总结你看重什么。说得不准，就点「不对」。它越来越懂你，你也更认识自己。
+AI 从你写过的话里，总结你看重什么。说得不准，就点「不对」。它越来越懂你，也让你更了解自己。
 
 <picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/images/me-phone-dark.webp">
@@ -86,7 +86,7 @@ AI 从你写过的话里，总结你看重什么。说得不准，就点「不�
 
 ### 大目标，拆成小步
 
-答几道题，AI 帮你排好步骤和日期。你点头，才算开始。
+答几道题，AI 帮你排好步骤和日期，你点头就开始。
 
 <picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/images/plan-phone-dark.webp">
@@ -174,8 +174,6 @@ AI 从你写过的话里，总结你看重什么。说得不准，就点「不�
 
 ## 内部是怎么运作的
 
-你写原话，AI 整理；计划由你确认，做完的经历留给下一次。每周回顾一次，再进入下一周。
-
 <p align="center"><picture>
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/images/flow-phone-dark.png">
   <source media="(max-width: 600px)" srcset="docs/images/flow-phone-light.png">
@@ -203,7 +201,7 @@ AI 从你写过的话里，总结你看重什么。说得不准，就点「不�
 
 ## 反馈
 
-遇到问题或有建议，到 [Issues](https://github.com/otyswkydo/gugu-obsidian/issues) 提。别贴私人笔记，截图也算。
+遇到问题或有建议，到 [Issues](https://github.com/otyswkydo/gugu-obsidian/issues) 提。小心粘贴私人笔记、截图。
 
 ## 方法和许可
 
