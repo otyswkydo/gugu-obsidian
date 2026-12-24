@@ -1,0 +1,4 @@
+node_modules/
+plugin/main.js
+plugin/dist/
+.DS_Store

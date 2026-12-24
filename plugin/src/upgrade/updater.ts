@@ -1,0 +1,132 @@
+// 插件里的一键更新（ADR-0006）：库的读写、每天查一次新版、下载校验、执行升级、重载插件。只在电脑上跑。
+import { Platform, requestUrl, type App, type Plugin } from "obsidian";
+import { nodeRequire, vaultBase } from "../desktopCommand";
+import { logicalToday } from "../day";
+import { mustBeLocal, type Store } from "../store";
+import { apply, readPackage, scopePaths, undoLast, type Bytes, type UpgradeIO } from "./core";
+import { BASELINE_PATH, LS_DIR, VERSION_PATH, type Baseline } from "./version";
+import { RELEASES_URL, digestMatches, pickUpdate, type Available, type GhRelease } from "./release";
+
+/** 用 Obsidian 的 adapter 读写（.lifesystem、.obsidian 是点目录，vault 接口不收录） */
+export class AdapterIO implements UpgradeIO {
+  constructor(private app: App) {}
+  private get a() {
+    return this.app.vault.adapter;
+  }
+  async read(path: string) {
+    return (await this.a.exists(path)) ? new Uint8Array(await this.a.readBinary(path)) : null;
+  }
+  async write(path: string, data: Bytes) {
+    const parts = path.split("/");
+    for (let i = 1; i < parts.length; i++) {
+      const dir = parts.slice(0, i).join("/");
+      if (!(await this.a.exists(dir))) await this.a.mkdir(dir);
+    }
+    await this.a.writeBinary(path, data.slice().buffer);
+  }
+  async remove(path: string) {
+    if (await this.a.exists(path)) await this.a.remove(path);
+    for (let dir = path.slice(0, path.lastIndexOf("/")); dir && dir !== LS_DIR; dir = dir.slice(0, Math.max(0, dir.lastIndexOf("/")))) {
+      const r = await this.a.list(dir).catch(() => null);
+      if (!r || r.files.length || r.folders.length) break;
+      // 上面已确认是空的；Obsidian 1.15 的 rmdir(dir, false) 会报 EISDIR。收空文件夹失败不能让更新、回退整个中断
+      if (!(await this.a.rmdir(dir, true).then(() => true, () => false))) break;
+    }
+  }
+  async list(dir: string) {
+    try {
+      return (await this.a.list(dir)).files.map((p) => p.slice(p.lastIndexOf("/") + 1));
+    } catch {
+      return [];
+    }
+  }
+  async chmodExec(path: string) {
+    const base = vaultBase(this.app);
+    if (!base) return;
+    const fs = nodeRequire<typeof import("fs")>("fs");
+    await fs.promises.chmod(`${base}/${path}`, 0o755);
+  }
+}
+
+export interface UpdateState {
+  /** 上次查新版的日子（YYYY-MM-DD） */
+  checked: string;
+  available: Available | null;
+  /** 刚更新完、重载前记下的新版本号：重载后弹结果框，然后清掉 */
+  justUpdated: string | null;
+}
+export const UPDATE_DEFAULTS: UpdateState = { checked: "", available: null, justUpdated: null };
+
+/** 查新版。daily：一天只查一次、断网不提示；手动检查时出错往外抛 */
+export async function checkForUpdate(st: UpdateState, current: string, lang: string, daily: boolean): Promise<boolean> {
+  if (!Platform.isDesktopApp || (daily && st.checked === logicalToday())) return false;
+  try {
+    const res = await requestUrl({ url: RELEASES_URL, headers: { Accept: "application/vnd.github+json" } });
+    st.available = pickUpdate(res.json as GhRelease[], current, lang);
+    st.checked = logicalToday();
+    return true;
+  } catch (e) {
+    if (daily) return false;
+    console.error("[咕咕] 检查更新", e);
+    throw new Error("连不上 GitHub，可以下载发布包后用「从本地包更新…」");
+  }
+}
+
+export async function download(a: Available): Promise<Bytes> {
+  const res = await requestUrl({ url: a.zipUrl });
+  const zip = new Uint8Array(res.arrayBuffer);
+  if (!(await digestMatches(zip, a.digest))) throw new Error("下载的更新包校验不对，可能没下完，请重试");
+  return zip;
+}
+
+export interface Host {
+  app: App;
+  store: Store;
+  plugin: Plugin;
+  aiBusy: () => boolean;
+}
+
+/** 执行升级：AI 在运行时不开始 → 升级范围内文件先确认已下载（超时中止，不改文件）→ 备份、三方比对写入、替换插件、写快照和版本（core.apply，出错自动撤销）。返回保留了你的版本的文件 */
+export async function runUpdate(h: Host, zip: Bytes, expect: string | null, step: (s: string) => void): Promise<{ version: string; kept: string[] }> {
+  if (h.aiBusy()) throw new Error("AI 正在做事，等它做完再更新");
+  step("读取更新包…");
+  const pkg = readPackage(zip);
+  if (expect && pkg.info.version !== expect) throw new Error(`更新包是 ${pkg.info.version}，不是 ${expect}`);
+  step("确认文件都已从 iCloud 下载…");
+  for (const p of [VERSION_PATH, BASELINE_PATH]) await mustDownloadForUpgrade(h.store, p);
+  const io = new AdapterIO(h.app);
+  const raw = await io.read(BASELINE_PATH);
+  let old: Baseline | null = null;
+  try {
+    old = raw ? (JSON.parse(new TextDecoder().decode(raw)) as Baseline) : null;
+  } catch {
+    old = null;
+  }
+  const hasVersion = !!(await io.read(VERSION_PATH));
+  const pluginDir = h.plugin.manifest.dir ?? `${h.app.vault.configDir}/plugins/${h.plugin.manifest.id}`;
+  for (const p of [...scopePaths(pkg, old, !hasVersion), ...["main.js", "manifest.json", "styles.css"].map((f) => `${pluginDir}/${f}`)]) await mustDownloadForUpgrade(h.store, p);
+  if (h.aiBusy()) throw new Error("AI 正在做事，等它做完再更新");
+  step("备份并更新…");
+  const res = await apply(io, pkg, { pluginDir });
+  return { version: pkg.info.version, kept: res.kept };
+}
+
+function mustDownloadForUpgrade(store: Store, path: string) {
+  return mustBeLocal(store, path, `「${path}」还没从 iCloud 下载下来，等同步完再试`, 30_000);
+}
+
+export async function rollBack(h: Host): Promise<{ from: string | null; kept: string[] }> {
+  if (h.aiBusy()) throw new Error("AI 正在做事，等它做完再回退");
+  const b = await undoLast(new AdapterIO(h.app));
+  return { from: b.from, kept: b.kept };
+}
+
+/** 插件文件换过了：关掉再打开，加载新的代码 */
+export async function reloadPlugin(h: Pick<Host, "app" | "plugin">) {
+  const plugins = (h.app as unknown as { plugins: { disablePlugin(id: string): Promise<void>; enablePlugin(id: string): Promise<void>; loadManifests?(): Promise<void> } }).plugins;
+  const id = h.plugin.manifest.id;
+  await plugins.disablePlugin(id);
+  // Obsidian 记着旧的 manifest：不重读的话，更新完还自称旧版，一直提示重开
+  await plugins.loadManifests?.();
+  await plugins.enablePlugin(id);
+}

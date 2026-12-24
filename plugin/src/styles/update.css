@@ -1,0 +1,17 @@
+/* 一键更新（ADR-0006）：主页右上角「有更新」、更新弹窗、结果框和设置页里保留了你的版本的文件 */
+.lh-topbar { gap: 8px; align-items: center; }
+/* 「有更新」排在右边那一组最前，不盖住左边的页面标题 */
+.lh-topbar > .lh-update-btn { margin-left: auto; }
+.lh-topbar > .lh-update-btn ~ :is(.lh-phone-queue, .lh-ai-status) { margin-left: 0; }
+.lh-old-layout .lh-update-btn { margin-right: 8px; }
+.lh-update { font-size: var(--ls-fs-2); }
+.lh-update-notes { max-height: 50vh; overflow-y: auto; margin-bottom: 12px; }
+.lh-update-notes h4 { margin: 12px 0 4px; font-size: var(--ls-fs-2); font-weight: 600; }
+.lh-update-notes h4:first-child { margin-top: 0; }
+.lh-update .lh-meta { font-size: var(--ls-fs-1); color: var(--ls-ink-2); }
+.lh-update-status:empty { display: none; }
+.lh-update-status.is-error { color: var(--ls-red-fg); }
+.lh-update-conflict { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 6px 0; border-bottom: 1px solid var(--ls-ring, var(--background-modifier-border)); }
+.modal.ls-surface .lh-update-conflict { min-height: 40px; padding: 8px 0; }
+.lh-update-conflict:last-child { border-bottom: 0; }
+.lh-update-path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

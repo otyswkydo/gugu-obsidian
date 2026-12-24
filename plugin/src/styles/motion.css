@@ -1,0 +1,77 @@
+/* 卡片、按钮与行反馈：按下轻轻缩一下（只给按钮、圆钮、芯片，不缩整行列表和分段标签），
+   卡片悬停浮起 1px 配中度柔影，时间块与待排只加轻影不位移，弹窗列表行不跳起。 */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.lh-home, .ls-surface) :is(.ls-btn-primary, .ls-btn, .ls-btn-text, .ls-btn-icon, .lh-side-capture, .lh-circle, .ls-check, .lh-habit-check, .lh-dest-chip, .lh-date-day, .lh-date-pill, .lh-day-pick, .lh-ask-scale-btn, .lh-ai-status):not(:disabled):active {
+    transform: scale(.97);
+    transition: transform 110ms ease-out;
+  }
+  :is(.lh-home, .ls-surface) :is(.ls-btn-primary, .lh-side-capture):not(:disabled, [aria-disabled="true"]):active {
+    transform: scale(.97);
+    box-shadow: none !important;
+  }
+  .lh-home :is(.ls-tag, .lh-dest-chip, .lh-pi),
+  .lh-capture-modal .lh-dest-chip {
+    transition: background-color 150ms ease-out, color 150ms ease-out, box-shadow 150ms ease-out;
+  }
+  .lh-home .lh-bubbles circle { transition: fill 150ms ease-out, stroke-width 150ms ease-out; }
+}
+
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .lh-home :is(.lh-proj, .lh-pf-card, .lh-reading) {
+    transition: transform 160ms ease-out, box-shadow 160ms ease-out, background-color 160ms ease-out;
+  }
+  .lh-home :is(.lh-proj, .lh-reading):hover,
+  .lh-home .lh-pf3 .lh-pf-card:hover {
+    transform: translateY(-1px);
+    box-shadow: var(--ls-shadow-hover);
+  }
+  .lh-home :is(.lh-pi, .lh-blk, .lh-busy) {
+    transition: box-shadow 160ms ease-out, background-color 160ms ease-out;
+  }
+  .lh-home :is(.lh-pi, .lh-blk, .lh-busy):hover {
+    box-shadow: var(--ls-shadow-soft);
+  }
+  .lh-home .lh-rm-bar {
+    transition: background-color 150ms ease-out;
+  }
+}
+
+/* 左右切换（ui/slide.ts slideIn）：翻卡、翻题、日历 ‹ ›、按日/周/月、选日期翻月、作品页签、路线图、流程台看板/表格。
+   往后翻从右边、往前翻从左边滑进 12px 并淡入，200ms ease-out（Motion AnimatePresence 方向切换；Emil Kowalski「Great animations」） */
+@media (prefers-reduced-motion: no-preference) {
+  .ls-slide-in { animation: ls-slide-in .2s var(--ls-ease-out) both; }
+  @keyframes ls-slide-in { from { opacity: 0; transform: translateX(var(--ls-slide-dx, 12px)); } }
+  /* 翻页（ui/slide.ts pageSwap）：旧页滑出、新页滑进，两页挨着走 */
+  .is-paging { overflow-x: clip; }
+  .is-paging > .ls-page-in { animation: ls-page-in .3s cubic-bezier(.3, .7, .1, 1) both; }
+  .is-paging > .ls-page-out { position: absolute; inset: var(--ls-page-top, 0) 0 auto; animation: ls-page-out .3s cubic-bezier(.3, .7, .1, 1) both; pointer-events: none; }
+  @keyframes ls-page-in { from { transform: translateX(calc(var(--ls-page-dir) * (100% + 16px))); } }
+  @keyframes ls-page-out { to { transform: translateX(calc(var(--ls-page-dir) * (-100% - 16px))); } }
+  .lh-date-strip.is-gliding .lh-date-thumb { animation: ls-date-glide .3s cubic-bezier(.3, .7, .1, 1) both; }
+  @keyframes ls-date-glide {
+    from { transform: translateX(calc(var(--from) * (100% + var(--gap)))); }
+    to { transform: translateX(calc(var(--to) * (100% + var(--gap)))); }
+  }
+}
+
+/* 卡片还没画完（view.ts slot，参考 shadcn/ui Skeleton）：一块浅色占位，轻轻闪；减少动态效果时不闪 */
+.lh-home .lh-card-body.is-loading:empty { min-height: 56px; border-radius: var(--ls-radius-m); background: var(--ls-sunk); }
+@media (prefers-reduced-motion: no-preference) {
+  /* 300ms 内画完的（电脑上几乎都是）看不到占位，不闪一下 */
+  .lh-home .lh-card-body.is-loading:empty { opacity: 0; animation: ls-show 0s .3s forwards, ls-loading 1.2s .3s ease-in-out infinite; }
+  /* 行内保存回执（如作品页「✓ 记在……里了」）：轻柔淡入上浮 */
+  .lh-home .lh-result-line { animation: ls-result-in .18s var(--ls-ease-out) both; }
+  @keyframes ls-result-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  @keyframes ls-show { to { opacity: 1; } }
+  @keyframes ls-loading { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+  /* 日历正在后台重新读（calendar/index.ts load）：刷新图标转圈 */
+  .lh-home .ls-btn-icon.is-syncing svg { animation: ls-spin 1s linear infinite; }
+  @keyframes ls-spin { to { transform: rotate(360deg); } }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* 拖边改长短：每跳一格高度顺过去，不一格一格跳；跨过一行 / 两行时第一行的「顺延」、大小淡入（勾、标题、时间的位移由 timeline.ts relayout 做 FLIP） */
+  .lh-home :is(.lh-blk, .lh-busy).is-resizing { transition: height 120ms ease-out, box-shadow 160ms ease-out, background-color 160ms ease-out; }
+  .lh-home .lh-blk.is-morphing .lh-blk-meta > :not(.lh-blk-time) { animation: lh-blk-meta-in 200ms ease-out both; }
+  @keyframes lh-blk-meta-in { from { opacity: 0; } }
+}

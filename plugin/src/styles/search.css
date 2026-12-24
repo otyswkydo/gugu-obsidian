@@ -1,0 +1,131 @@
+/* 搜索我的东西（src/ui/search.ts、src/ui/homeSearch.ts）：只用 base.css 的 --ls-* 令牌。
+   输入框外观走 base.css 的统一输入框（搜索框外层带 .ls-surface），这里只管放大镜和清除钮的位置 */
+
+/* ── 搜索框：电脑在侧栏「记一笔」下面，窄屏在标签条下面一整行 ── */
+.lh-search-bar { position: relative; display: flex; align-items: center; margin-bottom: 8px; }
+.lh-home:not(.is-narrow) .lh-side .lh-search-bar { margin-bottom: 8px; }
+.lh-search-bar .lh-search-icon { position: absolute; left: 8px; display: flex; color: var(--ls-ink-2); pointer-events: none; }
+.lh-search-bar .lh-search-icon svg { width: 16px; height: 16px; }
+.ls-surface.lh-search-bar input.lh-search-input { width: 100%; min-width: 0; padding: 0 32px; border-radius: var(--ls-radius-pill); background-color: var(--ls-card); }
+.lh-home:not(.is-narrow) .lh-side .lh-search-bar .lh-search-icon { left: 12px; }
+.lh-home:not(.is-narrow) .lh-side .lh-search-bar .lh-search-icon svg { width: 14px; height: 14px; }
+.lh-home:not(.is-narrow) .lh-side .ls-surface.lh-search-bar input.lh-search-input { padding: 0 32px; }
+.lh-search-input::-webkit-search-cancel-button { -webkit-appearance: none; display: none; }
+.lh-search-bar .lh-search-clear { position: absolute; right: 2px; }
+.lh-search-bar .lh-search-clear svg { width: 16px; height: 16px; }
+.lh-home.is-narrow .lh-search-slot { margin: -8px 0 4px; }
+.lh-home.is-narrow .lh-search-bar { margin-bottom: 0; }
+.lh-home.is-narrow .ls-surface.lh-search-bar input.lh-search-input { height: var(--ls-tap); padding-right: var(--ls-tap); }
+.lh-home.is-narrow .lh-search-bar .lh-search-clear { right: 0; }
+
+/* 搜索时侧栏不标当前页（点它就回到这一页） */
+.lh-home.is-searching .lh-side-item.is-active:not(:hover) { background: transparent !important; color: var(--ls-ink) !important; font-weight: 400; }
+.lh-home.is-narrow.is-searching .lh-side-item.is-active:not(:hover) { background: transparent !important; box-shadow: none !important; color: var(--ls-ink-2) !important; }
+
+/* ── 结果：上面图片和 PDF 网格，下面笔记和文件列表 ── */
+.lh-search-main { display: flex; flex-direction: column; gap: 24px; }
+.lh-search-head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
+.lh-search-head .lh-col-icon svg { width: 16px; height: 16px; }
+.lh-search-head .lh-col-label { font-size: var(--ls-fs-3); font-weight: 600; color: var(--ls-ink); }
+.lh-search-count { font-size: var(--ls-fs-1); color: var(--ls-ink-2); font-variant-numeric: tabular-nums; }
+.lh-search-wait, .lh-search-main > .ls-empty { padding: 12px 0; }
+.lh-search-more { height: 1px; grid-column: 1 / -1; }
+.lh-search-mark { background: var(--ls-accent-bg); color: var(--ls-ink); border-radius: 3px; padding: 0 2px; }
+
+.lh-search-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 16px 12px; }
+.lh-home.is-narrow .lh-search-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; }
+.lh-search-cell {
+  display: flex !important; flex-direction: column; align-items: stretch; gap: 6px; min-width: 0; height: auto !important;
+  padding: 0 !important; background: transparent !important; box-shadow: none !important; border: 0; text-align: left; cursor: pointer; white-space: normal;
+}
+.lh-search-thumb {
+  aspect-ratio: 1; border-radius: var(--ls-radius-m); overflow: hidden; background: var(--ls-sunk);
+  box-shadow: 0 0 0 1px var(--ls-ring); display: flex; align-items: center; justify-content: center;
+}
+.lh-search-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.lh-search-thumb.is-file { flex-direction: column; gap: 6px; padding: 12px; box-sizing: border-box; color: var(--ls-ink-2); }
+.lh-home.is-narrow .lh-search-thumb.is-file { padding: 8px; }
+.lh-search-thumb-icon { display: flex; }
+.lh-search-thumb-icon svg { width: 24px; height: 24px; }
+.lh-search-thumb-name {
+  font-size: var(--ls-fs-1); text-align: center; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.lh-search-cell:hover .lh-search-thumb { box-shadow: 0 0 0 1px var(--ls-ink-2); }
+.lh-search-cell:focus-visible { outline: none; }
+.lh-search-cell:focus-visible .lh-search-thumb { outline: 2px solid var(--ls-mark); outline-offset: 2px; }
+.lh-search-cap {
+  font-size: var(--ls-fs-1); color: var(--ls-ink-2); line-height: 1.4; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.lh-search-page { color: var(--ls-ink-2); font-weight: 600; }
+
+.lh-search-list { display: flex; flex-direction: column; }
+.lh-home .lh-search-list.ls-card-soft { padding: 0; margin-bottom: 0; overflow: hidden; }
+.lh-search-row {
+  display: flex !important; flex-direction: column; align-items: stretch; gap: 4px; width: 100%; height: auto !important;
+  padding: 12px 16px !important; margin: 0; border: 0; border-bottom: 1px solid var(--ls-ring); border-radius: 0 !important;
+  background: transparent !important; box-shadow: none !important; text-align: left; cursor: pointer; white-space: normal;
+}
+.lh-home.is-narrow .lh-search-row { padding: 12px !important; }
+.lh-search-row:last-of-type { border-bottom: 0; }
+.lh-search-row:hover { background: var(--ls-sunk) !important; }
+.lh-search-row:focus-visible { outline: 2px solid var(--ls-mark); outline-offset: -2px; }
+.lh-search-row-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.lh-search-title { flex: 0 1 auto; min-width: 0; font-size: var(--ls-fs-2); font-weight: 600; color: var(--ls-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lh-search-src { flex: none; font-size: var(--ls-fs-1); color: var(--ls-ink-2); }
+.lh-search-snippet {
+  font-size: var(--ls-fs-1); color: var(--ls-ink-2); line-height: 1.5; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+
+/* ── 落单的识别文字弹窗行（src/attachment/orphanUi.ts） ── */
+.lh-orphan-row { align-items: baseline; min-width: 0; }
+.lh-orphan-name { flex: 0 1 auto; min-width: 0; font-size: var(--ls-fs-2); color: var(--ls-ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lh-orphan-dir { flex: none; font-size: var(--ls-fs-1); color: var(--ls-ink-2); }
+
+/* ── 没找到：圆底图标 + 一句话 + 「清空搜索」，居中（结构已统一进 base.css .lh-empty-state.is-centered / .ls-empty-media） ── */
+
+/* ── 第一次读文件时的占位格（底色与圆角走 base.css .ls-skeleton） ── */
+.lh-search-wait { display: flex; flex-direction: column; gap: 12px; }
+.lh-search-ghost { aspect-ratio: 1; }
+
+/* ── 动效：只在没要求减少动态效果时 ── */
+@media (prefers-reduced-motion: no-preference) {
+  .lh-search-thumb { transition: box-shadow var(--ls-ease), transform var(--ls-ease); }
+  .lh-search-row { transition: background-color var(--ls-ease); }
+  /* 换了新词：格子和行依次淡入上浮（前 12 个错开 30ms） */
+  .lh-search-main.is-fresh :is(.lh-search-head, .lh-search-cell, .lh-search-row) {
+    animation: lh-search-in .24s var(--lh-ease, ease-out) both; animation-delay: calc(var(--i, 0) * 30ms);
+  }
+  .lh-search-main.is-fresh .lh-search-list { animation: lh-search-in .24s var(--lh-ease, ease-out) both; }
+  .lh-search-main > .lh-search-empty > * { animation: lh-search-in .28s var(--lh-ease, ease-out) both; }
+  .lh-search-main > .lh-search-empty > :nth-child(2) { animation-delay: 40ms; }
+  .lh-search-main > .lh-search-empty > :nth-child(3) { animation-delay: 80ms; }
+  @keyframes lh-search-in { from { opacity: 0; transform: translateY(6px); } }
+  /* 占位格：和卡片加载占位一样轻轻闪；300ms 内读完的看不到 */
+  .lh-search-wait { opacity: 0; animation: ls-show 0s .3s forwards; }
+  .lh-search-ghost { animation: ls-loading 1.2s ease-in-out infinite; }
+  .lh-search-ghost:nth-child(2) { animation-delay: .15s; }
+  .lh-search-ghost:nth-child(3) { animation-delay: .3s; }
+  .lh-search-ghost:nth-child(4) { animation-delay: .45s; }
+  /* 大图预览：轻轻放大淡入 */
+  .lh-tooltip.lh-search-preview { animation: lh-preview-in .16s var(--lh-ease, ease-out) both; transform-origin: center top; }
+  @keyframes lh-preview-in { from { opacity: 0; transform: scale(.96); } }
+  /* 窄屏点放大镜：搜索行从上面滑下来 */
+  .lh-home.is-narrow .lh-search-slot:not([hidden]) { animation: lh-search-in .2s var(--lh-ease, ease-out) both; }
+}
+@media (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine) {
+  .lh-search-cell:hover .lh-search-thumb { transform: translateY(-1px); box-shadow: var(--ls-shadow-hover); }
+}
+
+/* ── 图片大图预览：悬停（手机长按）出现，挂在 body 上（ui/tooltip.ts），点格子才打开原图 ── */
+.lh-tooltip.lh-search-preview {
+  max-inline-size: none; padding: 4px; white-space: normal;
+  background: var(--ls-card); border-radius: var(--ls-radius-m); box-shadow: var(--ls-shadow-pop), 0 0 0 1px var(--ls-ring);
+}
+.lh-tooltip.lh-search-preview:empty { display: none; }
+.lh-search-preview img {
+  display: block; max-width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 48px);
+  border-radius: var(--ls-radius-m); object-fit: contain;
+}

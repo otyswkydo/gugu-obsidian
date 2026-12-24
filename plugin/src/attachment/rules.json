@@ -1,0 +1,7 @@
+{
+  "folder": "我的/附件",
+  "imageName": "img-{笔记名}-{时间}",
+  "fileName": "{扩展名}-{笔记名}-{时间}",
+  "timeFormat": "YYYYMMDD-HHmmss",
+  "imageExts": ["png", "jpg", "jpeg", "gif", "webp", "heic", "heif", "bmp", "svg", "tiff"]
+}

@@ -1,0 +1,68 @@
+/* 想法页（201 号票，黑白极简便当盒）：想法、追问、作品（纯黑评分星、高对比分段条）、主题气泡、随机卡片。
+   规则限定在 .lh-col-ideas / -qa / -works / -topics / -reading 里，颜色只用 --ls-*。 */
+
+.lh-home .lh-col-ideas .lh-col-actions .ls-btn { white-space: nowrap; }
+.lh-home .lh-col-ideas .lh-q-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+
+/* 随机卡片 */
+.lh-home .lh-col-reading .lh-reading { border-radius: var(--ls-radius-m); }
+.lh-home .lh-col-reading .lh-tr-t { font-size: var(--ls-fs-2); font-weight: 600; color: var(--ls-ink); }
+.lh-home .lh-col-reading .lh-tr-s { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.5; font-size: var(--ls-fs-1); color: var(--ls-ink-2); }
+
+/* 作品：分段条、刚看完、纯黑星级 */
+.lh-home .lh-col-works .lh-works-tabs { display: flex; width: 100%; margin: 0 0 10px; background: var(--ls-seg-bg); border-radius: var(--ls-radius-pill); }
+.lh-home .lh-col-works .lh-works-tabs button { flex: 1 1 0; width: auto !important; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 6px !important; white-space: nowrap; font-size: var(--ls-fs-1); color: var(--ls-ink-2); }
+.lh-home .lh-col-works .lh-works-tabs button:not(:disabled):hover { color: var(--ls-ink); }
+.lh-home .lh-col-works .lh-works-tabs button.is-on { color: var(--ls-seg-thumb-ink) !important; font-weight: 600; }
+.lh-home .lh-col-works .lh-works-tabs button:disabled { opacity: .5; cursor: default; }
+.lh-home .lh-col-works .lh-works-tab-n { font-size: var(--ls-fs-0); font-weight: 400; color: inherit; opacity: .72; font-variant-numeric: tabular-nums; }
+
+.lh-home .lh-col-works .lh-work-ask { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-bottom: 10px; padding: 10px 14px; border-radius: var(--ls-radius-m); background: var(--ls-sunk-soft); }
+.lh-home .lh-col-works .lh-work-ask-name { font-size: var(--ls-fs-2); font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lh-home .lh-col-works .lh-work-ask .lh-works-rate { margin: 0; }
+.lh-home .lh-col-works .lh-work-ask .lh-work-reply { flex: 1 0 100%; flex-wrap: nowrap; }
+.lh-home .lh-col-works .lh-work-ask .lh-work-reply .lh-input { flex: 1 1 auto; min-width: 0; }
+.lh-home .lh-col-works .lh-work-name { font-size: var(--ls-fs-2); }
+.lh-home .lh-col-works .lh-meta { font-size: var(--ls-fs-1); color: var(--ls-ink-2); }
+.lh-home .lh-col-works .lh-star { background: none; border: 0; box-shadow: none; min-height: 0; padding: 0 1px; color: var(--ls-ink-3); font-size: var(--ls-fs-2); }
+.is-tablet .lh-home .lh-col-works button.lh-star { padding: 0 2px; min-width: 24px; min-height: 32px; }
+.lh-home .lh-col-works .lh-star.is-on { color: var(--ls-star); }
+.lh-home .lh-col-works .lh-snap-inner { gap: 0; }
+.lh-home .lh-col-works .lh-snap:focus-visible { outline: 2px solid var(--ls-mark); outline-offset: 2px; }
+
+/* 看完的行只占一行：书名、类型、星、「写感想」；书名放不下用省略号 */
+.lh-home .lh-col-works .lh-finished-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 8px; align-items: center; min-height: 44px; flex-shrink: 0; }
+.lh-home .lh-col-works .lh-finished-row .lh-work-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lh-home .lh-col-works .lh-fr-act { width: 32px; height: 32px; justify-content: center; }
+.lh-home.is-narrow .lh-col-works .lh-fr-act { width: auto; height: auto; min-width: var(--ls-tap); min-height: var(--ls-tap); }
+/* 电脑和手机同一套：添加是一整条（名字、类型、添加都在里面，圆角跟着里面的按钮）；三组等宽；搜索一行，筛选三个等宽浅底按钮。.lh-col 重复一次是为了压过 base.css 的输入框底色和边框 */
+.lh-home .lh-col-works .lh-works-add { display: flex; flex-wrap: nowrap; align-items: center; gap: 2px; height: var(--ls-tap); margin-bottom: 10px; padding: 0 4px 0 0; border-radius: var(--ls-radius-btn); background: var(--ls-sunk-soft); box-shadow: inset 0 0 0 1px var(--ls-ring); }
+.lh-home .lh-col-works .lh-works-add:focus-within { box-shadow: inset 0 0 0 1px var(--ls-ink); }
+.lh-home .lh-col-works .lh-works-add > :not(.lh-input) { flex: none; }
+.lh-home .lh-col.lh-col-works .lh-works-add .lh-input,
+.lh-home .lh-col.lh-col-works .lh-works-add .dropdown { height: 100%; border: 0; background-color: transparent; box-shadow: none; }
+.lh-home .lh-col.lh-col-works .lh-works-add .lh-input { flex: 1 1 0; min-width: 0; padding: 0 4px 0 16px; }
+.lh-home .lh-col.lh-col-works .lh-works-add .dropdown { min-width: 0; max-width: 34%; text-overflow: ellipsis; color: var(--ls-ink-2); font-size: var(--ls-fs-1); }
+.lh-home .lh-col-works .lh-works-bar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 4px; }
+.lh-home .lh-col.lh-col-works .lh-works-bar .lh-input { grid-column: 1 / -1; min-width: 0; height: 40px; padding-inline: 16px; border-radius: var(--ls-radius-pill) !important; }
+.lh-home .lh-col.lh-col-works .lh-works-bar .dropdown,
+.lh-home .lh-col.lh-col-works .lh-works-bar .ls-btn-text { width: 100%; min-width: 0; height: 36px; min-height: 36px; border: 0; background-color: var(--ls-sunk); box-shadow: none; color: var(--ls-ink); font-size: var(--ls-fs-1); }
+.lh-home .lh-col.lh-col-works .lh-works-bar .dropdown { padding-inline: 14px 26px; background-position: right 8px center; }
+
+/* 主题气泡：单色极简圆，选中实黑反白 */
+.lh-home .lh-col-topics .lh-bubble-chart { position: relative; }
+.lh-home .lh-col-topics .lh-bubbles { overflow: visible; display: block; width: 100%; aspect-ratio: 16 / 10; touch-action: none; user-select: none; }
+.lh-home.is-narrow .lh-col-topics .lh-bubbles { aspect-ratio: 4 / 3; }
+.lh-home .lh-col-topics .lh-bubbles [role=button] { cursor: grab; }
+.lh-home .lh-col-topics .lh-bubbles [role=button]:active { cursor: grabbing; }
+.lh-home .lh-col-topics .lh-bubbles [role=button]:focus-visible { outline: none; }
+.lh-home .lh-col-topics .lh-bubbles circle { fill: var(--ls-sunk-soft); stroke: var(--ls-ring-strong); stroke-width: 1.2; }
+.lh-home .lh-col-topics .lh-bubbles [role=button]:focus-visible circle,
+.lh-home .lh-col-topics .lh-bubbles [role=button]:hover circle { stroke: var(--ls-mark); stroke-width: 1.8; }
+.lh-home .lh-col-topics .lh-bubbles g.is-active circle { fill: var(--ls-primary); stroke: var(--ls-primary); stroke-width: 1.5; }
+.lh-home .lh-col-topics .lh-bubbles text { pointer-events: none; text-anchor: middle; dominant-baseline: central; font-size: var(--ls-fs-1); fill: var(--ls-ink); }
+.lh-home .lh-col-topics .lh-bubbles g.is-active text { fill: var(--ls-primary-ink); font-weight: 600; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .lh-home .lh-col-topics .lh-bubbles.settled g[data-topic] { transition: transform 200ms var(--ls-spring); }
+}

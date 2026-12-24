@@ -1,0 +1,829 @@
+/* 外壳（128 号票）：对齐最终原型的侧栏、手机标签条、记一笔弹窗、询问面板。
+   颜色和字号只用 base.css 的 --ls-* 变量；弹窗在 .lh-home 外面，变量也已给它们（见 base.css）。
+   动效只在 prefers-reduced-motion: no-preference 里。 */
+
+/* ── 侧栏（桌面） ── */
+.lh-shell { display: flex; gap: 24px; align-items: flex-start; }
+.lh-main { flex: 1 1 0; min-width: 0; }
+.lh-side {
+  flex: none; box-sizing: border-box; width: 182px; padding: 16px 12px;
+  display: flex; flex-direction: column; gap: 4px;
+  border-right: 1px solid var(--ls-ring); align-self: flex-start;
+}
+/* 桌面：侧栏顶天立地钉在左边（贴着视图上下边，随窗口高矮变），只有右边内容滚动（侧栏高过一屏时自己滚）。
+   参考 xevrion collapsible sidebar：和内容区同底色、一道细分隔线；条目 40 高、线条图标 + 灰字，当前页字变深、
+   一块中性灰底在条目间滑动；顶上按钮收成 56 宽的图标栏，名字先淡出再收，图标原地不动，悬停看名字 */
+.lh-home:not(.is-narrow) { display: flex; flex-direction: column; overflow: clip; padding: 0 !important; }
+.lh-home:not(.is-narrow) > .lh-shell { flex: 1 1 0; min-height: 0; align-items: stretch; gap: 0; }
+.lh-home:not(.is-narrow) .lh-side {
+  position: relative; align-self: stretch; overflow: hidden auto; scrollbar-width: none; width: 212px; padding: 12px 10px; gap: 4px;
+  background: var(--ls-paper);
+}
+/* 图标栏 60 宽 = 1px 分隔线 + 左右 10 + 40 见方的按钮；图标原地不动 */
+.lh-home:not(.is-narrow) .lh-side.is-rail { width: 60px; }
+.lh-home:not(.is-narrow) .lh-side.is-rail .lh-side-head { gap: 0; }
+.lh-home:not(.is-narrow) .lh-side.is-rail .lh-side-title { padding: 0; }
+.lh-home:not(.is-narrow) .lh-side::-webkit-scrollbar { display: none; }
+.lh-side-head { display: flex; align-items: center; gap: 4px; min-height: 40px; margin-bottom: 6px; }
+.lh-home:not(.is-narrow) .lh-side-title { flex: 1 1 0; min-width: 0; padding: 0 0 0 8px; overflow: hidden; white-space: nowrap; }
+.lh-side-fold { flex: none; width: 40px; height: 40px; border-radius: var(--ls-radius-btn); color: var(--ls-ink-2); }
+.lh-side-fold svg { width: 19px; height: 19px; stroke-width: 1.75; }
+.lh-side-fold:hover { color: var(--ls-ink); background: var(--ls-sunk); }
+.lh-home:not(.is-narrow) .lh-side-item {
+  position: relative; z-index: 1; flex: none; height: 40px !important; min-height: 40px; gap: 12px; padding: 0 0 0 10px !important;
+  overflow: hidden; white-space: nowrap; color: var(--ls-ink-2); font-weight: 400; background: transparent !important;
+  border-radius: var(--ls-radius-pill) !important;
+}
+.lh-home:not(.is-narrow) .lh-side-item:hover, .lh-home:not(.is-narrow) .lh-side-item.is-active { color: var(--ls-ink) !important; background: transparent !important; }
+.lh-side-icon { flex: none; display: flex; width: 20px; height: 20px; }
+.lh-side-icon svg { width: 19px; height: 19px; stroke-width: 1.75; }
+.lh-side-item:active .lh-side-icon { scale: .96; }
+/* 当前页的浮起白底（深色炭灰）：平时选中项自己画；换页时单独一块滑过来（viewSide.ts slideHighlight），滑的时候选中项不画 */
+.lh-home:not(.is-narrow, .is-searching) .lh-side:not(:has(> .lh-side-hl)) .lh-side-item.is-active { background: var(--ls-nav-on) !important; box-shadow: var(--ls-soft-shadow) !important; }
+.lh-side-hl {
+  position: absolute; top: 0; left: 10px; right: 10px; height: 40px; z-index: 0; pointer-events: none;
+  border-radius: var(--ls-radius-pill); background: var(--ls-nav-on); box-shadow: var(--ls-soft-shadow);
+}
+.lh-home.is-narrow .lh-side-hl, .lh-home.is-searching .lh-side-hl { display: none; }
+/* 收成图标栏：名字、搜索框、页名胶囊让开；放大镜只在图标栏出现 */
+.lh-side .lh-side-find { display: none !important; }
+.lh-home:not(.is-narrow) .lh-side.is-rail .lh-side-find { display: flex !important; }
+.lh-home:not(.is-narrow) .lh-side.is-rail .lh-search-bar { display: none; }
+.lh-home:not(.is-narrow) .lh-side.is-rail .lh-side-title { opacity: 0; }
+.lh-home:not(.is-narrow) .lh-side .lh-side-label { flex: 1 1 auto; }
+.lh-home:not(.is-narrow) .lh-side.is-rail :is(.lh-side-label, .lh-side-count) { opacity: 0; }
+.lh-home:not(.is-narrow) .lh-side.is-rail .lh-side-pending::after {
+  content: ""; position: absolute; top: 8px; left: 28px; width: 8px; height: 8px; border-radius: var(--ls-radius-pill);
+  background: var(--ls-ink); box-shadow: 0 0 0 2px var(--ls-paper);
+}
+.lh-home:not(.is-narrow) .lh-side-count { margin-right: 8px; }
+.lh-home:not(.is-narrow) .lh-side-foot { margin-top: auto; }
+.lh-home:not(.is-narrow) .lh-side-foot + .lh-side-foot { margin-top: 0; }
+/* 废纸篓的件数：只是附注，灰字不加底；图标栏和窄窗口标签条不画 */
+.lh-side-num { flex: none; margin-right: 12px; font-size: var(--ls-fs-1); color: var(--ls-ink-2); font-variant-numeric: tabular-nums; }
+.lh-home:not(.is-narrow) .lh-side.is-rail .lh-side-num { opacity: 0; }
+.lh-home.is-narrow .lh-side-num { display: none; }
+.lh-home:not(.is-narrow) .lh-main { overflow-y: auto; padding: 20px 32px 48px; }
+@container home (min-width: 700px) and (max-width: 1099px) {
+  .lh-home:not(.is-narrow) .lh-side:not(.is-rail) { width: 188px; }
+  .lh-home:not(.is-narrow) .lh-main { padding: 16px 20px 44px; }
+}
+/* 顶部状态（有更新、手机排队、AI）和页面标题同一行，不单独占一条 */
+.lh-home:not(.is-narrow) .lh-topbar { margin: 0 0 4px; }
+.lh-home:not(.is-narrow) .lh-main > .lh-topbar { position: relative; z-index: 2; height: 36px; margin: 0 0 -36px; pointer-events: none; }
+.lh-topbar > * { pointer-events: auto; }
+@media (prefers-reduced-motion: no-preference) {
+  .lh-home:not(.is-narrow) .lh-side { transition: width .3s cubic-bezier(.2, 0, 0, 1); }
+  .lh-side-hl { transition: transform .25s cubic-bezier(.2, 0, 0, 1); }
+  .lh-side-icon { transition: scale .15s ease-out; }
+  .lh-side-item { transition: color .15s ease-out; }
+  /* 展开：等侧栏拉开大半再清晰；收起：100ms 内先淡掉，收的边还没碰到就看不见 */
+  .lh-home:not(.is-narrow) .lh-side :is(.lh-side-label, .lh-side-count, .lh-side-num, .lh-side-title) { transition: opacity .2s ease-out .12s; }
+  .lh-home:not(.is-narrow) .lh-side.is-rail :is(.lh-side-label, .lh-side-count, .lh-side-num, .lh-side-title) { transition-duration: .1s; transition-delay: 0s; }
+}
+.lh-side-title { font-size: var(--ls-fs-3); font-weight: 600; padding: 6px; color: var(--ls-ink); }
+.lh-side-item {
+  display: flex !important; align-items: center; gap: 8px; width: 100%; height: auto !important; min-height: 36px;
+  padding: 8px 12px !important; border-radius: var(--ls-radius-btn) !important; background: transparent !important; box-shadow: none !important;
+  color: var(--ls-ink); font-size: var(--ls-fs-2) !important; font-weight: 400; text-align: left; justify-content: flex-start !important;
+}
+.lh-side-item:hover { background: var(--ls-sunk) !important; }
+.lh-side-item.is-active { background: var(--ls-nav-on) !important; color: var(--ls-nav-ink) !important; font-weight: 600; }
+.lh-side-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lh-side-count {
+  padding: 1px 6px; border-radius: var(--ls-radius-pill); font-size: var(--ls-fs-1); font-weight: 600;
+  font-variant-numeric: tabular-nums; background: var(--ls-primary); color: var(--ls-primary-ink);
+}
+/* 记一笔：侧栏主按钮（纯黑实底），收起成图标栏时是圆的 */
+.lh-side-capture {
+  min-height: 40px; background: var(--ls-primary) !important; color: var(--ls-primary-ink) !important; border: 0 !important;
+  border-radius: var(--ls-radius-btn) !important;
+  box-shadow: var(--ls-shadow-btn) !important; font-weight: 600; margin-bottom: 10px;
+}
+.lh-home:not(.is-narrow) .lh-side .lh-side-capture { padding-left: 10px !important; color: var(--ls-primary-ink) !important; background: var(--ls-primary) !important; overflow: visible; }
+.lh-home:not(.is-narrow) .lh-side .lh-side-capture:hover { background: color-mix(in srgb, var(--ls-primary) 88%, var(--ls-primary-ink)) !important; }
+.lh-home:not(.is-narrow) .lh-side .lh-side-capture .lh-side-label { overflow: hidden; }
+.lh-side-item:focus-visible, .lh-side-fold:focus-visible { outline: 2px solid var(--ls-mark); outline-offset: -2px; }
+
+/* 手机：Obsidian 顶栏和页面同一个底色；往下滑时内容在顶栏下面淡出，不切出一道硬边 */
+.is-phone .workspace-leaf-content[data-type="lifesystem-home"],
+.is-phone .workspace-leaf-content[data-type="lifesystem-home"] :is(.view-header, .view-header-title-container) { background: var(--ls-paper); }
+.ls-compact .lh-home::before {
+  content: ""; display: block; position: sticky; top: -14px; z-index: 5; height: 16px; margin: -14px -12px -2px; pointer-events: none;
+  background: linear-gradient(to bottom, var(--ls-paper), transparent);
+}
+
+/* ── 手机标签条：横向一排，待答固定最左；页签是分段切换，画成胶囊 ── */
+.lh-home.is-narrow .lh-shell { flex-direction: column; align-items: stretch; gap: 12px; }
+.lh-home.is-narrow .lh-side {
+  position: static; width: 100%; min-height: 0; flex-direction: row; gap: 6px; padding: 4px 24px 8px 0; border-right: 0;
+  background: var(--ls-paper);
+  overflow-x: auto; scrollbar-width: none; align-self: auto;
+  -webkit-mask-image: linear-gradient(90deg, black calc(100% - 24px), transparent); mask-image: linear-gradient(90deg, black calc(100% - 24px), transparent);
+}
+.lh-home.is-narrow .lh-side::-webkit-scrollbar { display: none; }
+.lh-home.is-narrow :is(.lh-side-head, .lh-side-capture, .lh-side-icon, .lh-side-find) { display: none !important; }
+.lh-home.is-narrow .lh-side-item {
+  width: auto; flex: none; min-height: 32px; padding: 6px 14px !important; border-radius: var(--ls-radius-pill) !important;
+  background: transparent !important; box-shadow: none !important; color: var(--ls-ink-2); white-space: nowrap;
+}
+.lh-home.is-narrow .lh-side-item:hover { color: var(--ls-ink); background: var(--ls-sunk) !important; }
+.lh-home.is-narrow .lh-side-item.is-active { background: var(--ls-primary) !important; color: var(--ls-primary-ink) !important; box-shadow: none !important; font-weight: 600; }
+/* 选中胶囊单独一块（view.ts slidePill + ui/springPill.ts），换页时弹簧滑过去；到位后拿掉，由选中项自己画底色 */
+.lh-home.is-narrow .lh-side { position: relative; }
+.lh-home.is-narrow .lh-side-item { position: relative; z-index: 1; }
+.lh-home.is-narrow .lh-side:has(> .lh-tab-pill) .lh-side-item.is-active { background: transparent !important; color: var(--ls-primary-ink) !important; }
+.lh-tab-pill { position: absolute; left: 0; z-index: 0; pointer-events: none; border-radius: var(--ls-radius-pill); background: var(--ls-primary); transform-origin: center; }
+.lh-home:not(.is-narrow) .lh-tab-pill { display: none; }
+/* 待答排最左，外观和别的标签一样，只靠数字徽标提醒（同电脑侧栏；按钮不用紫色填充） */
+.lh-home.is-narrow .lh-side-pending { order: -1; }
+.lh-home.is-narrow .lh-side-foot { margin-top: 0; border: 0; color: var(--ls-ink-2); box-shadow: none !important; }
+.ls-compact .lh-home .lh-side-capture { display: none !important; }
+.view-action.lh-action-hidden { display: none !important; }
+
+/* ── 弹窗通用：28px 大圆角、毛玻璃、弹层阴影 ── */
+.modal.ls-surface, .modal.lh-capture-modal, .modal.lh-ask-modal {
+  border: 1px solid var(--ls-ring-strong); border-radius: var(--ls-radius-xl); box-shadow: var(--ls-shadow-pop); color: var(--ls-ink);
+  background: var(--ls-glass); -webkit-backdrop-filter: var(--ls-glass-fx); backdrop-filter: var(--ls-glass-fx);
+}
+.ls-compact .modal.ls-surface > .ls-modal-close { --close: var(--ls-tap); top: var(--ls-dlg-pad); }
+@media (max-width: 699px) { .modal.ls-surface > .ls-modal-close { --close: var(--ls-tap); } }
+.modal.ls-surface .modal-title, .lh-capture-modal .modal-title, .lh-ask-modal .modal-title { font-size: var(--ls-fs-3); font-weight: 600; line-height: 1.3; }
+/* 标题右边让出关闭按钮的位置：题目再长也不伸到 x 底下 */
+.modal.ls-surface .modal-title { padding-inline-end: 36px; overflow-wrap: anywhere; }
+@media (max-width: 699px) { .modal.ls-surface .modal-title { padding-inline-end: var(--ls-tap); } }
+/* 弹窗版式统一（所有插件弹窗都带 ls-surface，参考 shadcn Card）：同宽 560、内边距 --ls-dlg-pad 20、标题 16 下空 16；
+   最后的按钮栏是底栏：撑满到弹窗边、上面一条分隔线、浅灰底，右对齐（取消是文字按钮，主按钮在最右）。
+   列表行、单选行统一成待答那种：上下 10px、行间细分隔线，最后一行不画线 */
+.modal.ls-surface { --ls-dlg-pad: 24px; width: min(560px, 94vw); padding: var(--ls-dlg-pad); }
+.modal.ls-surface:is(.lh-capture-modal, .lh-record-modal) { width: min(620px, 94vw); }
+.modal.ls-surface .modal-header { margin-bottom: 16px; }
+.modal.ls-surface .modal-header:has(.modal-title:empty) { display: none; }
+.modal.ls-surface .ls-modal-sub { margin: -8px 0 16px; font-size: var(--ls-fs-2); color: var(--ls-ink-2); line-height: 1.45; }
+.modal.ls-surface .ls-modal-sub .lh-meta { font-size: inherit; color: inherit; }
+.ls-surface .lh-label { font-size: var(--ls-fs-1); font-weight: 600; color: var(--ls-ink-2); letter-spacing: 0; line-height: 1.4; }
+.ls-surface .lh-meta, .ls-surface .lh-item-extra { color: var(--ls-ink-2); }
+.modal.ls-surface .modal-content > p:first-child { margin-top: 0; }
+.modal.ls-surface .modal-content > p:last-child { margin-bottom: 0; }
+.modal.ls-surface .lh-time-range { display: inline-flex; align-items: center; gap: 6px; }
+.modal.ls-surface .lh-time-range > .lh-time-sep { color: var(--ls-ink-2); font-size: var(--ls-fs-1); user-select: none; }
+.modal.ls-surface .lh-time-range > input[type="text"] { width: 5.5em; text-align: center; font-variant-numeric: tabular-nums; padding: 0 8px; }
+.modal.ls-surface .modal-button-container { display: flex; flex-direction: row; justify-content: flex-end; align-items: center; gap: 8px; margin-top: 24px; }
+.modal.ls-surface .modal-content > .modal-button-container:last-child {
+  width: auto; margin: var(--ls-dlg-pad) calc(-1 * var(--ls-dlg-pad)) calc(-1 * var(--ls-dlg-pad)); padding: 12px var(--ls-dlg-pad);
+  border-top: 1px solid var(--ls-ring); background: var(--ls-foot);
+  border-radius: 0 0 calc(var(--ls-radius-xl) - 1px) calc(var(--ls-radius-xl) - 1px);
+}
+.modal.ls-surface .modal-content > .modal-button-container:last-child .ls-btn-text:hover { background: var(--ls-card); }
+.modal.ls-surface .modal-content > .modal-button-container:last-child :is(.ls-btn-text, .lh-md-btn):hover { background: var(--ls-card); }
+/* 手机：Obsidian 给 .modal-content 另加了内边距，去掉，统一只用 --ls-dlg-pad（16） */
+.ls-compact .modal.ls-surface { --ls-dlg-pad: 16px; }
+/* 窄窗口（手机那么宽）同手机：所有弹窗内边距都是 16，不只列表编辑弹窗 */
+@media (max-width: 699px) { .modal.ls-surface { --ls-dlg-pad: 16px; } }
+.ls-compact .modal.ls-surface .modal-content { padding: 0; overflow: visible; }
+.ls-compact .modal.ls-surface:has(> .modal-content > .modal-button-container:last-child) { padding-bottom: var(--ls-dlg-pad); }
+.ls-compact .modal.ls-surface .modal-content > .modal-button-container:last-child { padding-bottom: max(12px, env(safe-area-inset-bottom)); border-radius: 0; }
+.modal.ls-surface .modal-button-container > .ls-btn-text:first-child { margin-right: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .modal.ls-surface, .modal.lh-capture-modal, .modal.lh-ask-modal { animation: ls-dlg-in .22s var(--ls-ease-out) both; }
+  @keyframes ls-dlg-in { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
+  /* 手机底部弹层：从屏幕底边滑上来、遮罩淡入（同 popup 的 is-sheet）；键盘弹起、收起时弹层跟着键盘一起抬、落，不一下跳上去 */
+  .ls-compact .modal:is(.ls-surface, .lh-ask-modal, .lh-capture-modal) {
+    animation: ls-sheet-in .3s var(--ls-ease-out) both;
+    transition: margin-bottom .3s var(--ls-ease-out), max-height .3s var(--ls-ease-out);
+  }
+  .ls-compact .modal-container:has(> .modal:is(.ls-surface, .lh-ask-modal, .lh-capture-modal)) > .modal-bg { animation: ls-show-bg .3s ease-out both; }
+  @keyframes ls-show-bg { from { opacity: 0; } }
+  .lh-popup.is-sheet { transition: bottom .3s var(--ls-ease-out), max-block-size .3s var(--ls-ease-out); }
+  .lh-side-item, .lh-capture-modal .lh-dest-chip, .lh-ask-modal .lh-ask-opt { transition: background-color var(--ls-ease), color var(--ls-ease), box-shadow var(--ls-ease); }
+  .lh-home .lh-side-item { transition: color var(--ls-ease); } /* 底色不渐变：滑动的那块拿掉时接上，不闪、不留残影 */
+  .lh-ask-opt-dot { transition: border-color var(--ls-ease), background-color var(--ls-ease), box-shadow var(--ls-ease); }
+  .lh-record-input { transition: border-color var(--ls-ease), box-shadow var(--ls-ease); }
+}
+
+/* ── 记一笔弹窗 ── */
+.ls-compact .modal.ls-surface,
+.ls-compact .modal.lh-ask-modal,
+.ls-compact .modal.lh-capture-modal {
+  width: 100%; max-width: 100%; max-height: 85dvh; overflow-y: auto; align-self: flex-end; margin: 0;
+  border-radius: var(--ls-radius-xl) var(--ls-radius-xl) 0 0; border-left: 0; border-right: 0; border-bottom: 0;
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+}
+.ls-compact .modal.ls-surface.lh-capture-modal,
+.ls-compact .modal.ls-surface.lh-ask-modal:has(.lh-ask-foot) { padding-bottom: var(--ls-dlg-pad); }
+/* 手机底部弹层：所有弹窗的标题左对齐，和右上角的 x 同一行，省出键盘弹起时的纵向空间 */
+.ls-compact .modal.ls-surface .modal-header {
+  margin: 0 0 12px; padding: 0; min-height: var(--ls-tap); display: flex; align-items: center;
+}
+.ls-compact .modal.ls-surface .modal-title {
+  margin: 0; padding: 0 var(--ls-tap) 0 0; text-align: left;
+}
+.ls-compact .modal.ls-surface .modal-title { flex: 1; min-width: 0; max-width: none; white-space: normal; overflow: visible; }
+.lh-capture-modal .lh-card-ai-bar { border: none; background: none; padding: 0; box-shadow: none; }
+.lh-capture-modal .lh-top-input { display: flex; flex-direction: column; }
+.lh-capture-modal .lh-top-input { gap: 8px; }
+/* 去向和主页记一笔一样：各组芯片接在一起往下排，不写组名，组和组之间多空一点（#150：每组一行太占地方） */
+.lh-capture-modal .lh-dest { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.lh-capture-modal .lh-dest > .lh-meta { display: none; }
+.lh-capture-modal :is(.lh-dest-group, .lh-dest-group-chips) { display: contents; }
+.lh-capture-modal .lh-dest-group-label { display: none; }
+/* 组和组之间多空的一点放在前一组末尾：换行后的第一个芯片贴齐左边 */
+.lh-home.is-today .lh-col-ai-bar .lh-dest-group:not(:last-child) .lh-dest-chip:last-child,
+.lh-capture-modal .lh-dest-group:not(:last-child) .lh-dest-chip:last-child { margin-right: 8px; }
+
+.lh-home.is-today .lh-col-ai-bar .lh-dest-chip,
+.lh-capture-modal .lh-dest-chip {
+  height: auto; min-height: 28px; padding: 4px 11px; border-radius: var(--ls-radius-pill); font-size: var(--ls-fs-1);
+  background: var(--ls-sunk-soft); box-shadow: none; color: var(--ls-ink-2);
+}
+.ls-compact .lh-capture-modal .lh-dest { gap: 8px; }
+/* 手机去向芯片：视觉保持紧凑胶囊（32px 高，不撑成大圆球），用伪元素补足 --ls-tap 44px 触控热区 */
+.ls-compact .lh-capture-modal .lh-dest-chip { position: relative; min-height: 32px; padding: 4px 12px; }
+.ls-compact .lh-capture-modal .lh-dest-chip::after { content: ""; position: absolute; inset: -6px 0; }
+.ls-compact .lh-ask-modal .lh-ask-scale-btn { min-height: var(--ls-tap) !important; height: var(--ls-tap) !important; }
+.lh-home.is-today .lh-col-ai-bar .lh-dest-chip:hover,
+.lh-capture-modal .lh-dest-chip:hover { color: var(--ls-ink); background: var(--ls-sunk); }
+.lh-home.is-today .lh-col-ai-bar .lh-dest-chip.is-on,
+.lh-capture-modal .lh-dest-chip.is-on { background: var(--ls-primary); color: var(--ls-primary-ink); box-shadow: none; font-weight: 600; }
+/* ── 询问面板：标题、2px 进度、题目大字、选项是一行一行的列表 ── */
+.modal.lh-ask-modal { position: relative; overflow: hidden; }
+/* 弹窗本身不滚（顶上的进度条贴边），内容长了在 .modal-content 里滚：待答展开后要能往下滑 */
+.modal.lh-ask-modal > .modal-content { overflow-y: auto; min-height: 0; overscroll-behavior: contain; }
+.lh-ask-modal .lh-ask .lh-bar { position: absolute; left: 0; right: 0; top: 0; height: 2px; margin: 0; border-radius: 0; background: var(--ls-ring); }
+.lh-ask-modal .lh-ask .lh-bar-fill { border-radius: 0; background: var(--ls-go); }
+.lh-ask-modal .lh-ask-prompt {
+  font-size: var(--ls-fs-3); font-weight: 600; line-height: 1.4; color: var(--ls-ink); padding: 0; margin: 0 0 12px; background: none; border-radius: 0;
+}
+.lh-ask-modal .lh-ask-hint {
+  font-size: var(--ls-fs-1); line-height: 1.5; color: var(--ls-ink-2); margin: -8px 0 0;
+}
+/* 材料：固定最高 180px，长了只在框里上下滑；弹窗本身不横向滚 */
+.lh-ask-modal .lh-ask-material { margin-bottom: 8px; padding: 8px 12px; max-height: clamp(180px, 40vh, 360px); overflow-y: auto; overscroll-behavior: contain; border-radius: var(--ls-radius-m); background: var(--ls-sunk); font-size: var(--ls-fs-2); line-height: 1.6; overflow-wrap: anywhere; }
+.lh-ask-modal .lh-ask-material-src { font-size: var(--ls-fs-1); color: var(--ls-ink-2); margin-bottom: 4px; }
+/* 原文按 markdown 渲染：标题不放大、段落不留大空、图片压到框里看得全 */
+.lh-ask-modal .lh-ask-material-full :is(h1, h2, h3, h4, h5, h6) { margin: 0 0 4px; font-size: inherit; font-weight: 600; line-height: inherit; }
+.lh-ask-modal .lh-ask-material-full :is(p, ul, ol, blockquote) { margin: 0 0 4px; }
+.lh-ask-modal .lh-ask-material-full :is(th, td) { padding: 2px 16px 2px 0; text-align: start; }
+/* 窄窗里列挤：数字、单位不从中间断开，列距小一点 */
+.lh-ask-modal .lh-ask-material-full :is(th, td) { overflow-wrap: break-word; }
+@media (max-width: 699px) { .lh-ask-modal .lh-ask-material-full :is(th, td) { padding-right: 10px; } }
+.lh-ask-modal .lh-ask-material-full :is(ul, ol) { padding-inline-start: 1.2em; }
+
+.lh-ask-modal .lh-ask-material-full img { display: block; max-height: 120px; max-width: 100%; border-radius: var(--ls-radius-m); }
+/* 单独一题看原图：占满框宽，长截图在框里滑；表格里是小图 */
+.lh-ask-modal .lh-ask-material.is-image img { max-height: none; margin-inline: auto; }
+.lh-ask-modal .lh-ask-material-full td img { max-height: 72px; min-width: 40px; object-fit: cover; object-position: top; }
+.modal.lh-ask-modal { overflow-x: hidden; }
+.ls-compact .modal.lh-ask-modal > .modal-content { overflow: visible; } /* 手机上是弹层整个滚 */
+/* 电脑上内容在 .modal-content 里滚，左右和底下撑到弹窗边；底栏贴住底边，题再长「下一题」也一直看得到 */
+body:not(.ls-compact) .modal.lh-ask-modal > .modal-content {
+  margin: 0 calc(-1 * var(--ls-dlg-pad)) calc(-1 * var(--ls-dlg-pad)); padding: 0 var(--ls-dlg-pad) var(--ls-dlg-pad); scroll-padding-bottom: 80px;
+}
+body:not(.ls-compact) .modal.lh-ask-modal .lh-ask-foot { position: sticky; bottom: calc(-1 * var(--ls-dlg-pad)); z-index: 1; }
+.lh-ask-modal .lh-ask-options { gap: 0; }
+.lh-ask-modal .lh-ask-opt {
+  min-height: 44px; padding: 12px !important; background: transparent !important;
+  border: 1px solid var(--ls-ring) !important; margin-bottom: 8px; border-radius: var(--ls-radius-m) !important; font-size: var(--ls-fs-2) !important; color: var(--ls-ink);
+}
+.lh-ask-modal .lh-ask-opt:last-child { margin-bottom: 0; }
+.lh-ask-modal .lh-ask-opt:hover { background: var(--ls-sunk) !important; box-shadow: none !important; }
+.lh-ask-modal .lh-ask-opt.is-on {
+  background: var(--ls-nav-on) !important; color: var(--ls-nav-ink); font-weight: 600;
+  border-color: var(--ls-ink) !important;
+}
+/* 字母只是键盘提示：行尾小而淡 */
+.lh-ask-modal .lh-ask-opt-key { flex: none; min-width: 0; margin-left: auto; font-size: var(--ls-fs-1); font-weight: 400; color: var(--ls-ink-2); }
+.lh-ask-modal .lh-ask-opt.is-on .lh-ask-opt-key { color: var(--ls-nav-ink); }
+/* 单选圆点：空心细环，选中是墨色环加墨色中心点（inset 留白形成环形间隙，深浅色都清晰） */
+.lh-ask-modal .lh-ask-opt { align-items: center !important; }
+.lh-ask-opt-dot { flex: none; position: relative; box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; border: 1.5px solid color-mix(in srgb, var(--ls-ink-2) 55%, transparent); background: transparent; }
+.lh-ask-modal .lh-ask-opt:hover .lh-ask-opt-dot { border-color: var(--ls-ink); }
+.lh-ask-modal .lh-ask-opt.is-on .lh-ask-opt-dot { background: var(--ls-ink); border: 2px solid var(--ls-ink); box-shadow: inset 0 0 0 3px var(--ls-card); }
+/* 选中后其余变淡；鼠标移上去恢复 */
+.lh-ask-modal .lh-ask-options.has-sel .lh-ask-opt:not(.is-on) { opacity: .7; }
+@media (hover: hover) and (pointer: fine) { .lh-ask-modal .lh-ask-options.has-sel .lh-ask-opt:not(.is-on):hover { opacity: 1; } }
+.lh-ask-modal .lh-ask-opt:focus-visible { outline: 2px solid var(--ls-mark); outline-offset: -2px; }
+/* 量表：连体分段（一排数字，两端写说明）；手机上也是一排，不拆成竖列 */
+.lh-ask-modal .lh-ask-scale {
+  display: flex; gap: 0; margin: 12px 0 4px; overflow: hidden; border: 1px solid var(--ls-ring); border-radius: var(--ls-radius-pill);
+}
+.lh-ask-modal .lh-ask-scale-btn {
+  flex: 1; min-width: 0; min-height: 40px !important; height: 40px !important; flex-direction: row; justify-content: center; padding: 0 !important;
+  border: 0 !important; border-left: 1px solid var(--ls-ring) !important; border-radius: 0 !important; background: transparent !important; box-shadow: none !important; color: var(--ls-ink);
+}
+.lh-ask-modal .lh-ask-scale-btn:first-child { border-left: 0 !important; }
+.lh-ask-modal .lh-ask-scale-n { font-size: var(--ls-fs-2); color: inherit; }
+.lh-ask-modal .lh-ask-scale-btn.is-on { background: var(--ls-primary) !important; color: var(--ls-primary-ink); font-weight: 600; }
+.lh-ask-modal .lh-ask-scale-btn:focus-visible { outline: 2px solid var(--ls-mark); outline-offset: -2px; }
+.lh-ask-anch { display: flex; justify-content: space-between; gap: 12px; font-size: var(--ls-fs-1); color: var(--ls-ink-2); }
+.lh-ask-modal .lh-ask-scale-btn.is-on { background: var(--ls-primary) !important; color: var(--ls-primary-ink); }
+.lh-ask-modal .lh-ask-text { border-radius: var(--ls-radius-area); }
+.lh-ask-modal .lh-ask-text.is-required { border-color: var(--ls-ring) !important; }
+.theme-dark .lh-ask-modal .lh-ask-text.is-required:not(:focus) { border-color: var(--background-modifier-border) !important; }
+.lh-ask-modal .lh-ask-text.is-required:focus { border-color: var(--ls-mark) !important; }
+.lh-ask-modal .lh-ask-done-title { font-size: var(--ls-fs-3); font-weight: 600; color: var(--ls-ink); }
+.lh-ask-modal .lh-ask-thinking { font-size: var(--ls-fs-1); color: var(--ls-ink-2); }
+/* 页脚三栏：上一题（图标）｜跳过｜说明 + 下一题（同弹窗 Card 底栏） */
+.lh-ask-modal .lh-ask-foot {
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px;
+  margin: 12px calc(-1 * var(--ls-dlg-pad)) calc(-1 * var(--ls-dlg-pad)); padding: 12px var(--ls-dlg-pad);
+  border-top: 1px solid var(--ls-ring); background: var(--ls-foot);
+  border-radius: 0 0 calc(var(--ls-radius-xl) - 1px) calc(var(--ls-radius-xl) - 1px);
+}
+.ls-compact .lh-ask-modal .lh-ask-foot { padding-top: 8px; padding-bottom: max(12px, env(safe-area-inset-bottom)); border-radius: 0; }
+/* 手机答题底栏：左上一题、中提示（放不下省略）、右「跳过这题 + 下一题」归组，主次清楚 */
+.ls-compact .lh-ask-modal .lh-ask-foot:not(.is-done):has(.ls-btn-primary) {
+  display: flex; flex-wrap: nowrap; align-items: center; gap: 8px;
+}
+.ls-compact .lh-ask-modal .lh-ask-foot:not(.is-done):has(.ls-btn-primary) .lh-ask-foot-l { order: 1; flex: none; }
+.ls-compact .lh-ask-modal .lh-ask-foot:not(.is-done):has(.ls-btn-primary) .lh-ask-foot-r { display: contents; }
+.ls-compact .lh-ask-modal .lh-ask-foot:not(.is-done):has(.ls-btn-primary) .lh-ask-block {
+  order: 2; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--ls-fs-1);
+}
+.ls-compact .lh-ask-modal .lh-ask-foot:not(.is-done):has(.ls-btn-primary) .lh-ask-foot-c { order: 3; flex: none; margin-left: auto; }
+.ls-compact .lh-ask-modal .lh-ask-foot:not(.is-done):has(.ls-btn-primary) .ls-btn-primary { order: 4; flex: none; }
+/* 手机上弹层整个在滚：底栏贴住底边，键盘弹起、内容变长时「下一题」也一直看得到 */
+.ls-compact .modal :is(.lh-ask-foot, .lh-top-btns, .modal-button-container) { position: sticky; bottom: calc(-1 * var(--ls-dlg-pad)); z-index: 1; }
+/* 键盘弹起时把聚焦的输入框滚到底栏上面，不被底栏盖住 */
+.ls-compact .modal:is(.ls-surface, .lh-ask-modal, .lh-capture-modal) { scroll-padding-bottom: 96px; }
+.lh-ask-modal .lh-ask-foot :is(.ls-btn-text, .ls-btn-icon):hover { background: var(--ls-card); }
+.lh-ask-modal .lh-ask-foot-l { justify-self: start; }
+.lh-ask-modal .lh-ask-foot-c { justify-self: center; }
+.lh-ask-modal .lh-ask-foot-r { justify-self: end; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.lh-ask-modal .lh-ask-foot .ls-btn-primary { margin-left: 0; }
+.lh-ask-modal .lh-ask-prev { margin-inline-start: -6px; }
+.lh-ask-modal .lh-ask-prev:disabled { opacity: .35; }
+.lh-ask-modal .lh-ask-block { color: var(--ls-ink-2); }
+.lh-ask-modal .lh-ask-block:empty { display: none; }
+.lh-ask-modal .lh-ask-done-mark { background: var(--ls-go); color: var(--ls-go-ink); border: 0; }
+.lh-ask-modal .lh-pill { background: var(--ls-sunk); color: var(--ls-ink-2); font-size: var(--ls-fs-1); }
+
+/* 待答列表：标题大字，每行 名字 + 进度 + 按钮，第一行主按钮 */
+.lh-ask-modal .lh-pend-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--ls-ring); }
+.lh-ask-modal .lh-pend-row:last-of-type,
+.lh-ask-modal .lh-pend-row:has(+ :not(.lh-pend-row)) { border-bottom: 0; }
+.lh-ask-modal .lh-pend-main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.lh-ask-modal .lh-pend-title { font-size: var(--ls-fs-2); font-weight: 600; color: var(--ls-ink); }
+.lh-ask-modal .lh-pend-sub { font-size: var(--ls-fs-1); color: var(--ls-ink-2); }
+.lh-ask-modal .lh-pend-row button { flex: none; min-width: 64px; }
+/* 行尾：动作按钮 + 删除（垃圾桶图标；确认时换成「取消」文字按钮 +「删除」） */
+.lh-ask-modal .lh-pend-actions { flex: none; display: flex; align-items: center; gap: 8px; }
+.lh-ask-modal .lh-pend-row button.ls-btn-icon { min-width: 32px; }
+.ls-compact .lh-ask-modal .lh-pend-row button.ls-btn-icon { min-width: var(--ls-tap); min-height: var(--ls-tap); }
+@media (max-width: 699px) { .lh-ask-modal .lh-pend-row button.ls-btn-icon { min-width: var(--ls-tap); } }
+.lh-ask-modal .lh-pend-row button.ls-btn-text { min-width: 0; }
+
+/* 询问面板的顶部轮次名：退成 14/600 次要色眉标，把 16/600 主色留给下面的题目 */
+.lh-ask-modal .lh-ask-head { justify-content: flex-start; gap: 8px; margin-bottom: 12px; padding-right: 36px; }
+@media (max-width: 699px) { .lh-ask-modal .lh-ask-head { padding-right: var(--ls-tap); } }
+/* 手机上右上角的关闭是 44 的圆钮：进度紧跟轮次名靠左排，彻底避开关闭钮 */
+.ls-compact .lh-ask-modal .lh-ask-head { justify-content: flex-start; align-items: center; gap: 8px; min-height: var(--ls-tap); padding-right: 56px; }
+.ls-compact .lh-ask-modal .lh-ask-head .lh-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lh-ask-modal .lh-ask-head .lh-label { font-size: var(--ls-fs-2); font-weight: 600; color: var(--ls-ink-2); text-transform: none; letter-spacing: 0; }
+.lh-ask-modal .lh-ask-head .lh-meta { flex: none; font-variant-numeric: tabular-nums; }
+.lh-ask-modal .lh-ask-foot.is-done { display: flex; justify-content: space-between; align-items: center; }
+.lh-ask-modal .lh-ask-foot.is-done .lh-btns { margin-left: auto; display: inline-flex; gap: 8px; }
+.lh-ask-modal.lh-pend .lh-item {
+  min-height: 40px; padding: 8px 0; border: 0; border-bottom: 1px solid var(--ls-ring); border-radius: 0;
+  background: transparent; align-items: center; justify-content: space-between; gap: 8px;
+}
+.lh-ask-modal.lh-pend .lh-item:last-child { border-bottom: 0; }
+
+/* 编辑习惯/提醒/待办/日程：顶部添加表单是一块浅灰卡片（凹底 + 细环），和下面已有的列表分开；里面的输入框白底浮在上面，窄屏两行布局 */
+.lh-editor .lh-ed-add {
+  display: flex; flex-direction: column; gap: 12px;
+  padding: 12px; border-radius: var(--ls-radius-m); background: var(--ls-sunk); box-shadow: 0 0 0 1px var(--ls-ring); margin-bottom: 12px;
+}
+.modal.ls-surface.lh-editor .lh-ed-add :is(input[type="text"], .lh-date-field) { background: var(--ls-card); }
+.lh-editor .lh-ed-add > :is(.lh-ed-name, .lh-ed-add-fields) { align-self: stretch; width: 100%; margin: 0; }
+.lh-editor .lh-ed-add-fields { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.lh-editor .lh-ed-every { display: inline-flex; align-items: center; gap: 6px; }
+.lh-editor .lh-ed-at { display: inline-flex; align-items: center; gap: 6px; }
+.lh-editor .lh-ed-add .ls-btn { min-height: 32px; flex: none; margin-left: auto; }
+@media (max-width: 699px) {
+  .lh-editor .lh-ed-add .ls-btn,
+  .lh-editor .lh-ed-cadence { min-height: var(--ls-tap); }
+  .lh-editor .lh-ed-icon { width: var(--ls-tap); height: var(--ls-tap); }
+}
+.lh-editor .lh-ed-add .ls-btn:disabled { box-shadow: 0 0 0 1px var(--ls-ring); }
+.lh-editor .lh-ed-row { padding: 8px 0; min-height: 44px; gap: 8px; }
+.lh-editor .lh-ed-row:last-child { border-bottom: 0; }
+.lh-editor .lh-ed-row:hover { background: transparent; }
+.lh-editor .lh-ed-rname { height: 32px; padding: 0 8px; margin-left: -8px; border-radius: var(--ls-radius-field); font-size: var(--ls-fs-2); }
+.lh-editor .lh-ed-rname:focus { background: var(--ls-card) !important; border-color: var(--ls-mark) !important; outline: none; }
+.lh-editor .lh-ed-controls { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+.lh-editor .lh-ed-step { color: var(--ls-ink-2); }
+.lh-editor .lh-ed-stepbtn { width: 28px; height: 28px; }
+.modal.ls-surface.lh-editor .lh-ed-row .lh-ed-n,
+.modal.ls-surface.lh-editor .lh-ed-row .lh-ed-time {
+  min-height: 32px; height: 32px; padding: 0 6px;
+  border: 1px solid var(--ls-ring); border-radius: var(--ls-radius-field);
+  background: var(--ls-card); color: var(--ls-ink); font-size: var(--ls-fs-2);
+}
+.modal.ls-surface.lh-editor .lh-ed-row .lh-ed-n { width: 44px; min-width: 0; flex: none; }
+.modal.ls-surface.lh-editor .lh-ed-row .lh-ed-n:focus,
+.modal.ls-surface.lh-editor .lh-ed-row .lh-ed-time:focus { border-color: var(--ls-mark); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ls-mark) 10%, transparent); outline: none; }
+.lh-editor .lh-ed-row .lh-time-range { gap: 4px; }
+.modal.ls-surface.lh-editor .lh-ed-row .lh-time-range > input[type="text"] { width: 4.8em; }
+.lh-editor .lh-ed-del { flex: none; }
+@media (max-width: 520px) {
+  .lh-editor .lh-ed-add { gap: 8px; }
+  .lh-editor .lh-ed-add-fields { gap: 8px 12px; }
+  .lh-editor .lh-ed-add-fields > .ls-btn { width: 100%; margin-left: 0; }
+  .lh-editor .lh-ed-every { gap: 4px; }
+  .lh-editor .lh-ed-at { gap: 4px; }
+  .lh-editor .lh-ed-add .lh-time-range { gap: 4px; }
+  .modal.ls-surface.lh-editor .lh-ed-add .lh-time-range > input[type="text"] { width: 4.2em; padding: 0 4px; }
+  .lh-editor .lh-ed-row { flex-wrap: wrap; padding: 8px 0; row-gap: 6px; }
+  .lh-editor .lh-ed-rname { flex: 1 1 10em; }
+  .lh-editor .lh-ed-del { order: 1; }
+  .lh-editor .lh-ed-controls { order: 2; flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .lh-editor .lh-ed-step { gap: 2px; }
+  .modal.ls-surface.lh-editor .lh-ed-row .lh-time-range > input[type="text"] { width: 4.2em; padding: 0 4px; }
+}
+.lh-editor .lh-ed-discard { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; width: 100%; }
+.lh-editor .lh-ed-discard-msg { margin-right: auto; font-size: var(--ls-fs-2); color: var(--ls-ink); }
+.ls-compact .modal.ls-surface.lh-editor { --ls-dlg-pad: 16px; }
+.ls-compact .lh-editor .lh-ed-add { gap: 8px; }
+.ls-compact .lh-editor .lh-ed-add-fields { gap: 8px 12px; }
+.ls-compact .lh-editor .lh-ed-add-fields > .ls-btn { width: 100%; margin-left: 0; }
+.ls-compact .lh-editor .lh-ed-every { gap: 4px; }
+.ls-compact .lh-editor .lh-ed-at { gap: 4px; }
+.ls-compact .lh-editor .lh-ed-add .lh-time-range { gap: 4px; }
+.ls-compact .modal.ls-surface.lh-editor .lh-ed-add .lh-time-range > input[type="text"] { width: 4.2em; padding: 0 4px; }
+/* 手机上名字至少留 10 字宽，步进器和时间放不下就换到下一行，不把名字挤成两个字（#144 R1） */
+.ls-compact .lh-editor .lh-ed-row { flex-wrap: wrap; }
+.ls-compact .lh-editor .lh-ed-rname { flex: 1 1 10em; }
+.ls-compact .lh-editor .lh-ed-row { padding: 8px 0; row-gap: 6px; }
+.ls-compact .lh-editor .lh-ed-del { order: 1; }
+.ls-compact .lh-editor .lh-ed-controls { order: 2; flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ls-compact .lh-editor .lh-ed-step { gap: 2px; }
+.ls-compact .modal.ls-surface.lh-editor .lh-ed-row :is(.lh-ed-n, .lh-ed-time) { height: var(--ls-tap); }
+.ls-compact .modal.ls-surface.lh-editor .lh-ed-row .lh-ed-n { width: var(--ls-tap); min-width: 0; flex: none; }
+.ls-compact .modal.ls-surface.lh-editor .lh-ed-row .lh-time-range > input[type="text"] { width: 4.2em; padding: 0 4px; }
+.ls-compact .lh-editor .lh-ed-stepbtn { width: var(--ls-tap); height: var(--ls-tap); }
+.theme-dark .modal.ls-surface.lh-editor :is(.lh-ed-add input, .lh-ed-row :is(.lh-ed-n, .lh-ed-time, .lh-ed-date)):not(:focus) { border-color: var(--background-modifier-border); }
+.theme-dark .modal.ls-surface.lh-editor .lh-ed-add .ls-btn:disabled { box-shadow: 0 0 0 1px var(--background-modifier-border); }
+
+/* 日历浮层与原生 dialog */
+.lh-month-pop.is-sheet .lh-chip { min-height: var(--ls-tap); display: flex; align-items: center; padding: 6px 10px 6px 14px; }
+.lh-month-pop.is-sheet .lh-chip.is-event { padding-left: 10px; }
+/* 选日期（src/ui/datePicker.ts）：像输入框的按钮 + 月历浮层；待办、日历「换到哪天」、新建事件共用 */
+button.lh-date-field {
+  display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; min-width: 0;
+  border: 1px solid var(--ls-ring); border-radius: var(--ls-radius-field); background: var(--ls-card); box-shadow: none;
+  color: var(--ls-ink); font-size: var(--ls-fs-2); font-weight: 400; white-space: nowrap; cursor: pointer; justify-content: flex-start;
+}
+button.lh-date-field:hover { border-color: var(--background-modifier-border-hover, var(--ls-ink-2)); }
+.lh-date-field:focus-visible { outline: 2px solid var(--ls-mark); outline-offset: 2px; }
+.lh-date-field.is-empty .lh-date-field-text { color: var(--ls-ink-3); }
+.lh-date-field-icon { display: inline-flex; color: var(--ls-ink-2); }
+.lh-date-field-icon svg { width: 14px; height: 14px; }
+.lh-date-field-text { overflow: hidden; text-overflow: ellipsis; }
+.theme-dark .ls-surface button.lh-date-field { border-color: var(--background-modifier-border); }
+.lh-ed-row button.lh-date-field { height: 32px; padding: 0 8px; border-radius: var(--ls-radius-field); }
+.ls-compact button.lh-date-field,
+.ls-surface.is-sheet button.lh-date-field { min-height: var(--ls-tap); }
+.lh-date-grid { width: 252px; max-width: 100%; margin-top: 8px; }
+.lh-date-grid:first-child { margin-top: 0; }
+.lh-popup.is-sheet .lh-date-grid { width: 100%; }
+.lh-date-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.lh-date-title { font-size: var(--ls-fs-2); font-weight: 600; }
+.lh-date-days { display: flex; flex-direction: column; gap: 2px; }
+.lh-date-row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.lh-date-wd { height: 28px; display: flex; align-items: center; justify-content: center; font-size: var(--ls-fs-1); color: var(--ls-ink-2); }
+.lh-date-grid button.lh-date-day {
+  height: 32px; min-width: 0; padding: 0; display: flex; align-items: center; justify-content: center;
+  border: 0; border-radius: var(--ls-radius-pill); background: transparent; box-shadow: none;
+  color: var(--ls-ink); font-size: var(--ls-fs-2); font-variant-numeric: tabular-nums; cursor: pointer;
+}
+.lh-popup.is-sheet .lh-date-grid button.lh-date-day { height: var(--ls-tap); }
+.lh-date-grid button.lh-date-day:hover { background: var(--ls-sunk); }
+.lh-date-grid button.lh-date-day:focus-visible { outline: 2px solid var(--ls-mark); outline-offset: -2px; }
+.lh-date-grid button.lh-date-day.is-out { color: var(--ls-ink-3); }
+.lh-date-grid button.lh-date-day.is-today { font-weight: 600; box-shadow: inset 0 0 0 1px var(--ls-ring-strong); }
+.lh-date-grid button.lh-date-day.is-on, .lh-date-grid button.lh-date-day.is-on:hover { background: var(--ls-primary); color: var(--ls-primary-ink); font-weight: 600; box-shadow: none; }
+/* 选结束日期时从开头连到这天：两头墨色实底、中间柔和连条；连条伸进格子间的 2px 缝，一行到头接着下一行 */
+.lh-date-grid button.lh-date-day.is-band { position: relative; isolation: isolate; border-radius: 0; background: transparent; color: var(--ls-ink); font-weight: 400; }
+.lh-date-grid button.lh-date-day.is-band::before { content: ""; position: absolute; inset: 0 -1px; z-index: -2; background: color-mix(in srgb, var(--ls-ink) 11%, transparent); }
+.lh-date-grid button.lh-date-day.is-range-start::before { left: 50%; }
+.lh-date-grid button.lh-date-day.is-range-end::before { right: 50%; }
+.lh-date-grid button.lh-date-day:is(.is-range-start, .is-range-end) { border-radius: var(--ls-radius-pill); color: var(--ls-primary-ink); font-weight: 600; }
+.lh-date-grid button.lh-date-day:is(.is-range-start, .is-range-end)::after { content: ""; position: absolute; inset: 0; z-index: -1; border-radius: var(--ls-radius-pill); background: var(--ls-primary); }
+.lh-date-grid button.lh-date-day.is-band:hover { background: transparent; }
+/* 选一段日子：「开始」「结束」两格并排，正在选的那格描墨色边；下面一句怎么选 */
+.lh-date-ends { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.lh-date-ends button.lh-date-end {
+  display: flex; align-items: center; justify-content: center; gap: 6px; height: 36px; min-width: 0; padding: 0 12px;
+  border: 0; border-radius: var(--ls-radius-pill); background: var(--ls-sunk-soft); box-shadow: none; color: var(--ls-ink); font-size: var(--ls-fs-2); font-weight: 400; white-space: nowrap; cursor: pointer;
+}
+.lh-date-ends button.lh-date-end.is-on { background: var(--ls-card); box-shadow: inset 0 0 0 1.5px var(--ls-mark); font-weight: 600; }
+.lh-date-ends button.lh-date-end:focus-visible { outline: 2px solid var(--ls-mark); outline-offset: 2px; }
+.lh-date-end-k { font-size: var(--ls-fs-1); font-weight: 400; color: var(--ls-ink-2); }
+.lh-date-hint { margin: 6px 0 4px; text-align: center; }
+.lh-popup.is-sheet .lh-date-ends button.lh-date-end { height: var(--ls-tap); }
+.lh-date-grid:has(> .lh-date-ends) .lh-date-days { touch-action: pan-y; }
+/* 选一段日子的月历底下：右边「完成」 */
+.lh-date-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; margin-top: 4px; }
+.lh-date-foot > .ls-btn-text { margin-left: auto; }
+/* 日程没填几点：两格收成一格「全天」，点进去才露出两格 */
+.lh-time-range.is-allday:not(:focus-within) > :not(:first-child) { display: none; }
+.modal.ls-surface.lh-editor .lh-time-range.is-allday:not(:focus-within) > input[type="text"]:first-child { width: 100%; }
+.lh-date-inline { padding-top: 4px; }
+.lh-date-inline .lh-date-grid { width: 100%; }
+
+/* 流程台节拍与归档确认弹层 */
+.lh-popup.lh-pf-beat-pop { display: flex; flex-direction: column; gap: 8px; }
+.lh-popup.lh-pf-beat-pop:not(.is-sheet) { max-width: 280px; }
+.lh-popup.lh-pf-beat-pop .lh-popup-title { margin-bottom: 0; color: var(--ls-ink); }
+.lh-popup.lh-pf-beat-pop label { display: flex; flex-direction: column; gap: 4px; font-size: var(--ls-fs-1); font-weight: 600; color: var(--ls-ink-2); }
+.lh-popup.lh-pf-beat-pop .lh-pf-beat-var { flex-direction: row; align-items: center; gap: 6px; font-size: var(--ls-fs-2); font-weight: 400; color: var(--ls-ink); }
+.lh-popup.lh-pf-beat-pop .lh-pf-beat-n { display: inline-flex; align-items: center; gap: 6px; font-size: var(--ls-fs-2); font-weight: 400; color: var(--ls-ink); }
+.lh-popup.lh-pf-beat-pop .lh-pf-beat-n input { width: 80px; }
+.lh-popup.lh-pf-beat-pop .lh-pf-beat-act,
+.lh-pf-archive-pop .lh-pf-beat-act { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+.lh-pf-archive-pop { display: flex; flex-direction: column; gap: 12px; }
+/* 「复制给 AI」指令与上下文包预览（可滚、可选中）+「复制」 */
+.lh-pf-prompt-pop { display: flex; flex-direction: column; gap: 12px; }
+.lh-pf-prompt-pop:not(.is-sheet) { width: min(420px, calc(100vw - 32px)); }
+.lh-pf-prompt-pop .lh-pf-beat-act { display: flex; justify-content: flex-end; }
+.lh-pf-prompt-pop .lh-pf-prompt-title { font-size: var(--ls-fs-2); font-weight: 600; color: var(--ls-ink); }
+.lh-pf-prompt-pop .lh-pf-prompt { margin: 0; max-height: 240px; overflow: auto; padding: 8px 12px; border-radius: var(--ls-radius-m); background: var(--ls-sunk); color: var(--ls-ink); font-family: inherit; font-size: var(--ls-fs-1); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+.lh-pf-archive-list { max-height: min(60vh, 420px); overflow: auto; }
+.lh-pf-archive-list .lh-pf-table { width: 100%; border-collapse: collapse; font-size: var(--ls-fs-2); }
+.lh-pf-archive-list th { padding: 6px 12px; text-align: left; white-space: nowrap; font-size: var(--ls-fs-1); font-weight: 600; color: var(--ls-ink-2); border-bottom: 1px solid var(--ls-ring); }
+.lh-pf-archive-list td { padding: 6px 12px; text-align: left; white-space: nowrap; border-top: 1px solid var(--ls-ring); }
+.lh-pf-archive-list td .ls-btn-text { margin-inline-start: -14px; padding: 0 14px; }
+/* 小浮层底栏：只给带表单确认的浮层（开放问题确认、归档确认）加灰底底栏；轻量单按钮小浮层不切灰底栏 */
+.lh-popup > .lh-oq-pop-foot:last-child,
+.lh-popup.lh-pf-archive-pop > .lh-pf-beat-act:last-child {
+  margin: 4px -16px -12px; padding: 12px 16px;
+  border-top: 1px solid var(--ls-ring); background: var(--ls-foot);
+  border-radius: 0 0 calc(var(--ls-radius-l) - 1px) calc(var(--ls-radius-l) - 1px);
+}
+.lh-popup > .lh-oq-pop-foot:last-child .ls-btn-text:hover,
+.lh-popup.lh-pf-archive-pop > .lh-pf-beat-act:last-child .ls-btn-text:hover { background: var(--ls-card); }
+.lh-popup.is-sheet > .lh-oq-pop-foot:last-child,
+.lh-popup.is-sheet.lh-pf-archive-pop > .lh-pf-beat-act:last-child {
+  margin-bottom: calc(-1 * max(12px, env(safe-area-inset-bottom)));
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+  border-radius: 0;
+}
+/* 废纸篓：换成确认、换成空时宽度不跳 */
+.lh-popup.lh-trash-pop:not(.is-sheet) { inline-size: 320px; }
+/* AI 状态浮层对齐小浮层规范：圆角 l、内边距 12 16、毛玻璃 */
+.lh-popup.lh-ai-pop { padding: 12px 16px; border: 1px solid var(--ls-ring-strong); border-radius: var(--ls-radius-l); background: var(--ls-glass); -webkit-backdrop-filter: var(--ls-glass-fx); backdrop-filter: var(--ls-glass-fx); }
+
+/* 「＋ 新项目」与「写一句」弹窗：标签在上（同弹窗小节标签）、输入框占满一行 */
+.lh-swap-proj .lh-swap-proj-body { display: flex; flex-direction: column; font-size: var(--ls-fs-2); }
+.lh-swap-proj .lh-swap-proj-opt { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 0; color: var(--ls-ink); border-bottom: 1px solid var(--ls-ring); cursor: pointer; }
+.lh-swap-proj .lh-swap-proj-opt:has(+ :not(.lh-swap-proj-opt)) { border-bottom: 0; }
+.lh-swap-proj .lh-swap-proj-opt input { margin: 0; }
+.lh-swap-proj .lh-new-proj-err:empty { display: none; }
+.lh-swap-proj .lh-new-proj-err { color: var(--ls-red-fg); }
+
+/* 编辑习惯、提醒：名字前的图标按钮（没设是淡淡的笑脸加号），点开选 emoji 的小浮层 */
+.lh-editor .lh-ed-icon { flex: none; width: 32px; height: 32px; font-size: var(--ls-fs-h); line-height: 1; }
+.lh-editor .lh-ed-icon.is-empty { color: var(--ls-ink-2); opacity: .6; }
+.ls-compact .lh-editor .lh-ed-icon { width: var(--ls-tap); height: var(--ls-tap); }
+.lh-icon-pop { display: flex; flex-direction: column; gap: 8px; max-inline-size: min(300px, calc(100vw - 24px)); }
+.lh-icon-pop .lh-icon-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+.lh-icon-pop .lh-icon-pick { height: 36px; font-size: var(--ls-fs-4); padding: 0; background: transparent; box-shadow: none; border-radius: 50%; }
+.lh-icon-pop .lh-icon-pick:hover, .lh-icon-pop .lh-icon-pick.is-on { background: var(--ls-sunk); }
+.ls-compact .lh-icon-pop .lh-icon-pick { height: var(--ls-tap); }
+.lh-icon-pop .lh-icon-foot { display: flex; align-items: center; gap: 8px; }
+.lh-icon-pop .lh-icon-foot input { flex: 1; min-width: 0; }
+/* 提醒「多久一次」：每几天 / 每周，内宽 252px 对齐月历格子（252 + 32 内边距 = 284） */
+.lh-editor .lh-ed-cadence { white-space: nowrap; }
+.lh-cadence-pop { display: flex; flex-direction: column; gap: 12px; inline-size: min(284px, calc(100vw - 24px)); }
+.lh-cadence-pop .lh-cadence-seg { align-self: flex-start; }
+.lh-cadence-pop .lh-cadence-seg button { width: auto; padding: 0 12px !important; }
+.lh-cadence-pop .lh-ed-n {
+  width: 56px; min-height: 32px; height: 32px; padding: 0 8px;
+  border: 1px solid var(--ls-ring); border-radius: var(--ls-radius-field);
+  background: var(--ls-card); color: var(--ls-ink); font-size: var(--ls-fs-2); box-shadow: none;
+}
+.lh-cadence-pop .lh-ed-n:focus { border-color: var(--ls-mark); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ls-mark) 10%, transparent); outline: none; }
+.theme-dark .lh-cadence-pop .lh-ed-n:not(:focus) { border-color: var(--ls-ring-strong); }
+.ls-compact .lh-cadence-pop .lh-ed-n { height: var(--ls-tap); }
+/* 一到日七个格子：和选日期的月历格子同一套（同尺寸、圆角、选中色、字号） */
+.lh-cadence-pop .lh-day-picks { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.lh-cadence-pop button.lh-day-pick { height: 32px; min-width: 0; padding: 0; display: flex; align-items: center; justify-content: center; border: 0; border-radius: var(--ls-radius-pill); background: transparent; box-shadow: none; color: var(--ls-ink); font-size: var(--ls-fs-2); font-weight: 400; cursor: pointer; }
+.lh-cadence-pop button.lh-day-pick:hover { background: var(--ls-sunk); }
+.lh-cadence-pop button.lh-day-pick:focus-visible { outline: 2px solid var(--ls-mark); outline-offset: -2px; }
+.lh-cadence-pop button.lh-day-pick.is-on, .lh-cadence-pop button.lh-day-pick.is-on:hover { background: var(--ls-primary); color: var(--ls-primary-ink); font-weight: 600; }
+.ls-compact .lh-cadence-pop .lh-day-pick { height: var(--ls-tap); }
+/* 日历浮窗（快速新建、点事件、点时间块）：毛玻璃三段式（header / body / footer），统一间距与控件外观 */
+.lh-ev-pop {
+  --ls-ev-pad: 16px;
+  box-sizing: border-box; width: 320px; padding: 0;
+  border: 1px solid var(--ls-ring-strong); border-radius: var(--ls-radius-l);
+  background: var(--ls-glass); -webkit-backdrop-filter: var(--ls-glass-fx); backdrop-filter: var(--ls-glass-fx);
+  color: var(--ls-ink); box-shadow: var(--ls-shadow-pop);
+  font-size: var(--ls-fs-2); line-height: 1.45;
+}
+.lh-ev-pop .lh-cal-editor { display: flex; flex-direction: column; margin: 0; }
+.lh-ev-pop .lh-ev-head { display: flex; flex-direction: column; gap: 2px; padding: 12px var(--ls-ev-pad) 0; }
+.lh-ev-pop .lh-ev-head-title { font-size: var(--ls-fs-2); font-weight: 600; line-height: 1.35; color: var(--ls-ink); overflow-wrap: anywhere; }
+.lh-ev-pop .lh-ev-when { font-size: var(--ls-fs-1); font-weight: 400; line-height: 1.4; color: var(--ls-ink-2); font-variant-numeric: tabular-nums; }
+.lh-ev-pop .lh-ev-head > .lh-ev-when:first-child { font-weight: 600; }
+.lh-ev-pop .lh-ev-body { display: flex; flex-direction: column; gap: 12px; padding: 12px var(--ls-ev-pad) 16px; }
+.lh-ev-pop .lh-cal-edit-title { width: 100%; }
+.lh-ev-pop .lh-ne-times { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.lh-ev-pop .lh-ne-field,
+.lh-ev-pop .lh-cal-fields { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.lh-ev-pop .lh-ne-label { font-size: var(--ls-fs-1); font-weight: 600; line-height: 1.4; color: var(--ls-ink-2); }
+.lh-ev-pop .lh-cal-time-input,
+.lh-ev-pop .lh-cal-fields select { width: 100%; min-width: 0; }
+.lh-ev-pop .lh-ev-proj { align-self: flex-start; font-size: var(--ls-fs-1); color: var(--ls-ink-2); text-decoration: none; }
+.lh-ev-pop .lh-ev-proj:hover { color: var(--ls-ink); text-decoration: underline; }
+.lh-ev-pop .lh-ne-err { font-size: var(--ls-fs-1); color: var(--ls-red-fg); }
+.lh-ev-pop .lh-ne-err:empty { display: none; }
+.lh-ev-pop .lh-cal-editor-actions {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px;
+  padding: 12px var(--ls-ev-pad); border-top: 1px solid var(--ls-ring); background: var(--ls-foot);
+  border-radius: 0 0 calc(var(--ls-radius-l) - 1px) calc(var(--ls-radius-l) - 1px);
+}
+.lh-ev-pop .lh-cal-editor-actions .ls-btn-text:hover { background: var(--ls-card); }
+.lh-ev-pop .lh-cal-editor-actions .lh-ev-del { margin-inline-end: auto; margin-inline-start: -8px; }
+/* 时间块浮层底栏一行：左边「移回待排 · 标为做完」，右边「取消 · 记下」（照 macOS 对话框底栏：次要操作靠左、确认靠右，同一排）；
+   浮层 320 宽（Apple 日历事件浮层同宽）放得下最长的「标为做完」；文字按钮往左收 8px 与上方字段对齐；实在放不下才折行 */
+.lh-ev-pop .lh-cal-editor-side { display: flex; gap: 4px; margin-inline: -8px auto; }
+.lh-ev-pop .lh-cal-editor-side .ls-btn-text { font-size: var(--ls-fs-2); }
+.lh-ev-pop .lh-ev-lock {
+  margin: 0; padding: 12px var(--ls-ev-pad);
+  border-top: 1px solid var(--ls-ring); background: var(--ls-foot);
+  border-radius: 0 0 calc(var(--ls-radius-l) - 1px) calc(var(--ls-radius-l) - 1px);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: var(--ls-fs-1); line-height: 1.4; color: var(--ls-ink-2);
+}
+.lh-ev-pop .lh-ev-lock > .ls-btn { flex: none; min-height: 28px; padding: 0 12px; font-size: var(--ls-fs-1); }
+.lh-ev-pop.is-sheet {
+  inset: auto 0 0; width: 100%; max-inline-size: 100%; padding: 0;
+  border-radius: var(--ls-radius-l) var(--ls-radius-l) 0 0; border-bottom: 0;
+}
+.lh-ev-pop.is-sheet .lh-cal-editor-actions,
+.lh-ev-pop.is-sheet .lh-ev-lock { border-radius: 0; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+.lh-ev-pop.is-sheet .lh-cal-editor-actions :is(.ls-btn-primary, .ls-btn-text) { min-height: var(--ls-tap); }
+.lh-ev-pop.is-sheet .lh-cal-editor-actions .ls-btn-primary { flex: 1; }
+/* .lh-ev-pop 进退场动画统一由 base.css .lh-popup[data-state="open|closed"] 跟随触发方向控制 */
+/* 导入原件清理弹窗：文件名一行、大小靠右；弹窗列表行上下 8、行间细线 */
+.lh-cleanup-row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--ls-ring); }
+.lh-cleanup-row:last-child { border-bottom: 0; }
+
+/* 写记录：今天页顶上的假输入框（点开「记一笔」弹窗）、格式栏、写一条记录的弹窗（参考 memos、flomo） */
+.lh-md-tools { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; margin-right: auto; }
+/* 编辑 / 预览：分段滑块（胶囊外槽，选中的浮块滑过去），和全站分段条共用同一套令牌 */
+.lh-md-tabs {
+  position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; padding: 2px; margin-right: 6px;
+  border-radius: var(--ls-radius-pill); background: var(--ls-seg-bg);
+}
+.lh-md-tabs::before {
+  content: ""; position: absolute; top: 2px; bottom: 2px; left: 2px; width: calc(50% - 2px);
+  border-radius: var(--ls-radius-pill); background: var(--ls-seg-thumb); box-shadow: var(--ls-seg-shadow);
+}
+.lh-md-tabs.is-preview::before { transform: translateX(100%); }
+button.lh-md-tab { position: relative; z-index: 1; height: 24px; min-height: 0; padding: 0 8px; font-size: var(--ls-fs-1); background: none !important; box-shadow: none !important; border: 0 !important; color: var(--ls-ink-2); border-radius: var(--ls-radius-pill); }
+button.lh-md-tab:not(.is-on):hover { color: var(--ls-ink); }
+button.lh-md-tab.is-on { color: var(--ls-seg-thumb-ink); font-weight: 600; }
+button.lh-md-tab:focus-visible { outline: 2px solid var(--ls-mark); outline-offset: 2px; }
+@media (prefers-reduced-motion: no-preference) {
+  .lh-md-tabs::before { transition: transform .22s var(--ls-ease-out); }
+  button.lh-md-tab { transition: color var(--ls-ease); }
+}
+.lh-md-btn { width: 28px; height: 28px; padding: 0; color: var(--ls-ink-2); }
+.lh-md-btn svg { width: 15px; height: 15px; }
+.lh-md-preview { min-height: 120px; padding: 12px 16px; background: var(--ls-card); border: 1px solid var(--ls-ring); border-radius: var(--ls-radius-area); overflow-y: auto; max-height: 50vh; }
+/* 编辑和预览同一套正文：用户在 Obsidian 里设的正文字体和字号、常规粗细、同一行高；空一行在两边一样高，切换时字不跳 */
+.lh-record-input, .lh-md-preview {
+  font-family: var(--font-text, var(--font-interface)) !important; font-size: var(--font-text-size, 16px) !important; font-weight: 400 !important; line-height: 1.6 !important; letter-spacing: normal;
+}
+.lh-md-preview { --p-spacing: 1.6em; color: var(--ls-ink); }
+.lh-md-preview > p { margin-block: 1.6em; }
+.theme-dark .lh-md-preview { border-color: var(--background-modifier-border); }
+.lh-md-preview.lh-md-preview > :first-child { margin-top: 0; }
+.lh-md-preview.lh-md-preview > :last-child { margin-bottom: 0; }
+/* 预览空着：和输入框的占位符同字号、同颜色、同位置，切换不跳 */
+.lh-md-preview > .lh-md-empty { font-size: inherit; line-height: inherit; color: var(--ls-ink-3); }
+/* 写一段话（写记录弹窗、记一笔弹窗、今天页记一笔卡）：输入框单独一个框，格式栏和附件放进底栏灰框左边（recordModal.ts writeBox） */
+.lh-record-input {
+  display: block; width: 100%; min-height: 120px; max-height: 50vh; resize: vertical; padding: 12px 16px;
+  border: 1px solid var(--ls-ring-strong) !important; border-radius: var(--ls-radius-area) !important; background: var(--ls-card) !important; box-shadow: none !important;
+}
+.lh-record-input:hover { border-color: var(--ls-ring-hover) !important; }
+.lh-record-input:focus { border-color: var(--ls-mark) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--ls-mark) 10%, transparent) !important; }
+.theme-dark .lh-record-input:not(:focus) { border-color: var(--ls-ring-strong) !important; background: color-mix(in srgb, var(--ls-ink) 3%, var(--ls-card)) !important; }
+:is(.lh-record-modal, .lh-capture-modal) :is(.lh-record-input, .lh-md-preview) { min-height: 144px; }
+.lh-record-hint { margin-top: 8px; }
+.lh-record-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; font-size: var(--ls-fs-1); font-weight: 600; color: var(--ls-ink-2); }
+.lh-record-field > input { width: 100%; font-size: var(--ls-fs-2); font-weight: 400; }
+div.lh-record-field { margin-bottom: 6px; }
+.lh-record-err { margin-top: 8px; font-size: var(--ls-fs-1); color: var(--ls-red-fg); }
+.lh-record-err:empty { display: none; }
+.lh-top-input .lh-record-err { margin-top: 0; }
+/* 底栏灰框：左边格式栏（只占一行，放不下横滑、右端渐隐）和附件，右边「取消」、次按钮、主按钮 */
+.modal.ls-surface .lh-record-foot { flex-wrap: wrap; justify-content: flex-start; gap: 6px; }
+.modal.ls-surface .lh-record-foot > .ls-btn-text { margin-left: auto; }
+:is(.lh-record-foot, .lh-top-btns) .lh-md-tools { flex: 0 1 auto; min-width: 0; margin-right: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+:is(.lh-record-foot, .lh-top-btns) .lh-md-tools::-webkit-scrollbar { display: none; }
+:is(.lh-record-foot, .lh-top-btns) .lh-md-tools > * { flex: none; }
+:is(.lh-record-foot, .lh-top-btns) :is(.lh-md-btn, .lh-clip):hover { background: var(--ls-card) !important; color: var(--ls-ink); }
+/* 电脑上右边多一个次按钮（新项目「复制 AI 指令」）也只占一行：格式栏让出地方、横滑，右端渐隐 */
+@media (min-width: 700px) {
+  body:not(.ls-compact) .modal.ls-surface .lh-record-foot { flex-wrap: nowrap; }
+  body:not(.ls-compact) .lh-record-foot > button { flex: none; }
+  body:not(.ls-compact) .lh-record-foot:has(> .lh-chat-prompt) .lh-md-tools {
+    padding-right: 16px;
+    -webkit-mask-image: linear-gradient(90deg, black calc(100% - 20px), transparent);
+    mask-image: linear-gradient(90deg, black calc(100% - 20px), transparent);
+  }
+}
+/* 「附件」：和格式按钮同一排、不画框 */
+:is(.lh-record-foot, .lh-top-btns) .lh-clip {
+  flex: none; width: auto; height: 28px !important; min-height: 28px; gap: 4px; padding: 0 8px !important; border: 0 !important; border-radius: var(--ls-radius-btn) !important;
+  background: transparent !important; box-shadow: none !important; font-size: var(--ls-fs-1); color: var(--ls-ink-2);
+}
+:is(.lh-record-foot, .lh-top-btns) .lh-clip:hover { transform: none; }
+/* 手机：输入框矮一点、不要拖拽角标；格式栏和附件单独一行横滑，右端渐隐，下面一行「取消」和主按钮 */
+.ls-compact .lh-record-input,
+.ls-compact .lh-md-preview { min-height: 96px; resize: none; }
+.ls-compact .modal.ls-surface .lh-record-foot { gap: 6px 8px; padding-top: 6px; }
+.ls-compact .lh-record-foot .lh-md-tools {
+  flex: 1 1 0; padding-right: 16px;
+  -webkit-mask-image: linear-gradient(90deg, black calc(100% - 20px), transparent);
+  mask-image: linear-gradient(90deg, black calc(100% - 20px), transparent);
+}
+.ls-compact .lh-record-foot::after { content: ""; order: 1; flex-basis: 100%; height: 0; }
+.ls-compact .lh-record-foot > .ls-btn-text { order: 2; margin-left: auto; }
+.ls-compact .lh-record-foot > :is(.ls-btn, .ls-btn-primary, .lh-chat-prompt) { order: 3; }
+.ls-compact .modal:is(.lh-capture-modal, .lh-record-modal) { scroll-padding-bottom: 132px; }
+
+/* 手机键盘：Obsidian 把键盘高度写在 --keyboard-height（没弹起是 0px），弹层底边抬到键盘上面、最高不超过键盘上方的空间，
+   这样打的字和底栏按钮都看得见（Obsidian 自己的表单弹窗也是这样让开键盘）。三种底部弹层：Modal、popup 的 is-sheet、日历事件 dialog */
+.ls-compact .modal:is(.ls-surface, .lh-ask-modal, .lh-capture-modal) {
+  margin-bottom: var(--keyboard-height, 0px);
+  max-height: min(85dvh, calc(100dvh - var(--keyboard-height, 0px) - var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) - 8px));
+}
+.lh-popup.is-sheet { bottom: var(--keyboard-height, 0px); max-block-size: min(85dvh, calc(100dvh - var(--keyboard-height, 0px) - var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) - 8px)); }
+/* 键盘弹起时底边不用再留安全区（键盘已经盖住那一条），并略收记一笔纵向留白 */
+body.ls-kb-open.ls-compact .modal:is(.ls-surface, .lh-ask-modal, .lh-capture-modal) { padding-bottom: var(--ls-dlg-pad, 16px); }
+body.ls-kb-open.ls-compact .modal :is(.lh-ask-foot, .lh-top-btns, .modal-content > .modal-button-container:last-child) { padding-bottom: 12px; }
+body.ls-kb-open .lh-popup.is-sheet { padding-bottom: 12px; }
+body.ls-kb-open .lh-popup.is-sheet > :is(.lh-oq-pop-foot, .lh-pf-beat-act, .lh-icon-foot):last-child { margin-bottom: -12px; padding-bottom: 12px; }
+body.ls-kb-open .lh-ev-pop.is-sheet :is(.lh-cal-editor-actions, .lh-ev-lock) { padding-bottom: 12px; }
+body.ls-kb-open.ls-compact .lh-capture-modal .modal-header { margin-bottom: 8px; }
+
+/* ── iPad（.is-tablet）：Obsidian 给 button 的内边距会压扁控件；宽屏触控区 >= 32px（窄分屏走 .ls-compact，同手机） ── */
+.is-tablet .lh-home.is-today .lh-col-ai-bar button.lh-dest-chip,
+.is-tablet .lh-capture-modal button.lh-dest-chip { min-height: 32px; padding: 4px 12px; }
+.is-tablet :is(.lh-home, .ls-surface) button.lh-md-tab { min-height: 32px; height: 32px; padding: 0 8px; }
+.is-tablet :is(.lh-home, .ls-surface) button.lh-md-btn { width: 32px; height: 32px; min-width: 32px; min-height: 32px; padding: 0; }
+.is-tablet button.lh-date-field { padding: 0 12px; }
+.is-tablet .lh-ed-row button.lh-date-field { padding: 0 8px; }
+.is-tablet .lh-home .lh-cal-bar .lh-seg button { min-height: 32px; }
+.is-tablet .lh-home button.lh-date-pill { padding: 10px 4px; }
+.is-tablet .lh-home button.lh-open-slot { padding: 0 12px; }
+.is-tablet .lh-home button.lh-month-num { width: 32px; height: 32px; padding: 0; }
+.lh-ai-reply { font-size: var(--ls-fs-2); line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* 调整领域、编辑作品类型：居中弹窗（ui/modal.ts openPanel），手机底部弹层；行上下 10、行间细线、最后一行不画线 */
+.lh-panel-body { display: flex; flex-direction: column; gap: 12px; }
+.lh-domains-modal .lh-mod-list { display: flex; flex-direction: column; }
+.lh-domains-modal .lh-mod-list:empty { display: none; }
+.lh-domains-modal .lh-mod-row { display: flex; align-items: center; gap: 8px; padding: 8px 0; }
+.lh-domains-modal .lh-mod-row + .lh-mod-row { border-top: 1px solid var(--ls-ring); }
+.lh-domains-modal .lh-mod-name { flex: 1; min-width: 0; font-size: var(--ls-fs-2); color: var(--ls-ink); }
+.lh-domains-modal .lh-mod-row .ls-btn-icon { margin-block: -4px; }
+.lh-domains-modal .lh-mod-row .ls-btn-icon svg { width: 16px; height: 16px; }
+.lh-domains-modal .lh-mod-row .ls-btn-icon:is(:disabled, [aria-disabled="true"]) { opacity: .3; cursor: default; }
+.lh-domains-modal .lh-mod-row .ls-btn-icon:is(:disabled, [aria-disabled="true"]):hover { background: transparent; color: var(--ls-ink-2); }
+.lh-domains-modal .lh-label { margin: 0 0 6px; font-size: var(--ls-fs-1); font-weight: 600; color: var(--ls-ink-2); }
+.lh-domains-modal .lh-add-modules-list { display: flex; flex-wrap: wrap; gap: 6px; }
+.lh-domains-modal .lh-domains-add { display: flex; gap: 8px; align-items: center; }
+.lh-domains-modal .lh-domains-input { flex: 1; min-width: 0; }
+.lh-domains-modal .lh-domains-add .ls-btn { flex: none; }
+.lh-domains-modal .lh-domains-error { font-size: var(--ls-fs-1); color: var(--ls-red-fg); }
+.lh-type-modal .lh-type-row { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.lh-type-modal .lh-type-row input { flex: 1; min-width: 0; }
+.lh-type-modal .lh-type-ph { flex: none; width: 28px; }
+.ls-compact .lh-type-modal .lh-type-ph { width: var(--ls-tap); }
+.lh-type-modal .lh-type-ask { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding-bottom: 6px; }
+.lh-type-modal .lh-type-add { align-self: flex-start; }
+.theme-dark .lh-domains-modal .lh-mod-row + .lh-mod-row { border-top-color: var(--background-modifier-border); }
+
+/* 设置页：AI、日历、例行三组的上半块和开始弹窗同一份（stepParts），左右留白对齐 Obsidian 设置行，和下面的行之间一道细线 */
+.lh-settings .lh-set-step { display: flex; flex-direction: column; gap: 8px; padding: 16px 24px; border-bottom: 1px solid var(--background-modifier-border); }
+.lh-settings .lh-set-step:last-child { border-bottom: 0; }
+.lh-settings .lh-set-step .lh-wizard-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.lh-settings .lh-set-step .lh-step-row .ls-btn-text + .ls-btn-text { margin-left: 4px; }
+.lh-start-wizard .lh-wizard-custom { flex-direction: column; }
+.lh-start-wizard .lh-wizard-custom textarea { width: 100%; font-family: var(--font-monospace); font-size: var(--ls-fs-1); resize: vertical; }
+
+/* Markdown 渲染出来的引用（写记录预览、询问参考材料）：和想法卡引用块同一种样子（base.css .lh-thread-note），
+   盖掉 Obsidian 默认的强调色竖线：不涂底，左边 3px 圆头竖条，缩进 12，正文色不变 */
+:is(.lh-md-preview, .lh-ask-material-full) blockquote {
+  position: relative; margin: 0 0 8px; padding: 2px 0 2px 15px; border: 0; background: none; color: inherit; font-style: normal;
+}
+:is(.lh-md-preview, .lh-ask-material-full) blockquote::before {
+  content: ""; position: absolute; inset-block: 2px; inset-inline-start: 0; width: 3px; border-radius: var(--ls-radius-pill); background: var(--ls-ring-hover);
+}
+:is(.lh-md-preview, .lh-ask-material-full) blockquote > :last-child { margin-bottom: 0; }

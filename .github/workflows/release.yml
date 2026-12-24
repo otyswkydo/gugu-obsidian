@@ -1,0 +1,38 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - name: Build plugin
+        working-directory: plugin
+        run: npm ci && npm run build
+      - name: Pack release zips
+        run: |
+          test -f "release-assets/gugu-${GITHUB_REF_NAME}-zh.zip"
+      - name: Check versions match
+        run: |
+          # tag、插件 manifest.json、每个 zip 里的 .lifesystem/version.json 三处版本必须一致
+          v="${GITHUB_REF_NAME#v}"
+          m=$(node -p "require('./plugin/manifest.json').version")
+          test "$m" = "$v" || { echo "plugin/manifest.json 是 $m，tag 是 $v"; exit 1; }
+          for f in release-assets/gugu-${GITHUB_REF_NAME}-*.zip; do
+            z=$(unzip -p "$f" "*/.lifesystem/version.json" | node -e "process.stdout.write(JSON.parse(require('fs').readFileSync(0,'utf8')).version)")
+            test "$z" = "$v" || { echo "$f 里的 version.json 是 $z，tag 是 $v"; exit 1; }
+            zm=$(unzip -p "$f" "*/.obsidian/plugins/gugu/manifest.json" | node -e "process.stdout.write(JSON.parse(require('fs').readFileSync(0,'utf8')).version)")
+            test "$zm" = "$v" || { echo "$f 里的插件 manifest.json 是 $zm，tag 是 $v"; exit 1; }
+          done
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            release-assets/*.zip
+            plugin/main.js
+            plugin/manifest.json
+            plugin/styles.css

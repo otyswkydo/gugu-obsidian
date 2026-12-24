@@ -1,0 +1,13 @@
+{
+  "defaultViewMode": "preview",
+  "livePreview": true,
+  "newFileLocation": "folder",
+  "newFileFolderPath": "我的/收件箱",
+  "attachmentFolderPath": "我的/附件",
+  "alwaysUpdateLinks": true,
+  "trashOption": "local",
+  "promptDelete": false,
+  "userIgnoreFilters": [
+    "我的/资料/导入/"
+  ]
+}

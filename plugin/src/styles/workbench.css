@@ -1,0 +1,128 @@
+/* 工作台（201 号票，黑白极简便当盒）：在做、路线图、想做和排队、经历。
+   规则限定在 .lh-col-doing / -doing-today / -roadmap / -queue / -experience；
+   项目与领域色只用 6px 低饱和莫兰迪圆点，不画彩色卡顶条、不铺彩色条底。 */
+
+.lh-home .lh-col-doing.is-group { background: transparent; padding: 0; box-shadow: none; }
+.lh-home.is-work .lh-sections:has(.lh-work-start) > :not(.lh-col-doing, .lh-col-experience),
+.lh-home .lh-col-doing:has(.lh-work-start) > .lh-col-head { display: none; }
+.lh-home :is(.lh-col-doing, .lh-col-doing-today) .lh-work-start { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 24px; margin-bottom: 0; font-size: var(--ls-fs-2); color: var(--ls-ink-2); }
+.lh-home.is-narrow :is(.lh-col-doing, .lh-col-doing-today) .lh-work-start { padding: 16px; }
+
+/* 项目卡：白底大圆角软卡 + 6px 莫兰迪点 + 36px 细体大百分比 + 8px 黑白进度条 */
+.lh-home :is(.lh-col-doing, .lh-col-doing-today) .lh-proj {
+  display: flex; flex-direction: column; gap: 10px;
+  background: var(--ls-card); border: 0; border-radius: var(--ls-radius-l);
+  box-shadow: var(--ls-soft-shadow); padding: 20px;
+}
+.lh-home.is-narrow :is(.lh-col-doing, .lh-col-doing-today) .lh-proj { padding: 16px; }
+.lh-home :is(.lh-col-doing, .lh-col-doing-today) > .lh-col-body { container: doing / inline-size; }
+.lh-home :is(.lh-col-doing, .lh-col-doing-today) .lh-proj-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+@container doing (min-width: 521px) {
+  .lh-home :is(.lh-col-doing, .lh-col-doing-today) .lh-proj-grid { grid-template-columns: repeat(var(--n2), minmax(0, 1fr)); }
+}
+/* 一行两张时，落单的最后一张占满整行 */
+@container doing (min-width: 521px) and (max-width: 767px) {
+  .lh-home :is(.lh-col-doing, .lh-col-doing-today) .lh-proj-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+@container doing (min-width: 768px) {
+  .lh-home :is(.lh-col-doing, .lh-col-doing-today) .lh-proj-grid { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
+}
+.lh-home :is(.lh-col-doing, .lh-col-doing-today) .lh-proj-head { align-items: center; justify-content: flex-start; gap: 6px; }
+.lh-home :is(.lh-col-doing, .lh-col-doing-today) .lh-proj-dot { background: var(--lh-proj, var(--ls-cat-slate)); }
+.lh-home :is(.lh-col-doing, .lh-col-doing-today) .lh-proj .lh-tile-title {
+  display: block; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start;
+  font-size: var(--ls-fs-3); font-weight: 600; color: var(--ls-ink);
+  background: transparent; border: 0; box-shadow: none; padding: 0; height: auto; cursor: pointer;
+}
+.lh-home :is(.lh-col-doing, .lh-col-doing-today) .lh-proj .lh-tile-title:focus-visible { outline: 2px solid var(--ls-mark); outline-offset: 2px; border-radius: var(--ls-radius-s); }
+.lh-home :is(.lh-col-doing, .lh-col-doing-today) .lh-proj-log { margin-left: auto; flex: none; }
+.lh-home :is(.lh-col-doing, .lh-col-doing-today) .lh-proj-head .lh-proj-more { flex: none; margin-inline-end: -6px; }
+.lh-home.is-narrow :is(.lh-col-doing, .lh-col-doing-today) .lh-proj-head .lh-proj-more { margin-inline-end: -8px; }
+
+/* 大号细体完成百分比 + 8px 圆角进度条 */
+.lh-home :is(.lh-col-doing, .lh-col-doing-today) .lh-proj-kpi { display: flex; flex-direction: column; gap: 8px; }
+.lh-home :is(.lh-col-doing, .lh-col-doing-today) .lh-proj-pct {
+  font-size: var(--ls-fs-hero); font-weight: 300; line-height: 1; letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums; color: var(--ls-ink);
+}
+.lh-home :is(.lh-col-doing, .lh-col-doing-today) .lh-proj-pct span { font-size: var(--ls-fs-2); color: var(--ls-ink-2); margin-left: 2px; }
+
+.lh-home :is(.lh-col-doing, .lh-col-doing-today) .lh-proj-due { font-size: var(--ls-fs-1); color: var(--ls-ink-2); }
+.lh-home :is(.lh-col-doing, .lh-col-doing-today) .lh-proj-due.is-late { color: var(--ls-accent-fg); }
+.lh-home :is(.lh-col-doing, .lh-col-doing-today) .lh-proj-stage { display: grid; grid-template-columns: auto auto auto; justify-content: start; align-items: center; gap: 4px 8px; font-size: var(--ls-fs-2); }
+.lh-home :is(.lh-col-doing, .lh-col-doing-today) .lh-proj-stage .lh-phase { display: contents; }
+.lh-home :is(.lh-col-doing, .lh-col-doing-today) .lh-proj-stage .lh-phase-name { grid-column: 1 / -1; }
+.lh-home :is(.lh-col-doing, .lh-col-doing-today) .lh-proj-foot { margin-top: 4px; }
+.lh-home :is(.lh-col-doing, .lh-col-doing-today) .lh-phase-name { font-weight: 600; color: var(--ls-ink); }
+.lh-home :is(.lh-col-doing, .lh-col-doing-today) .lh-proj-count { font-size: var(--ls-fs-1); color: var(--ls-ink-2); }
+.lh-home :is(.lh-col-doing, .lh-col-doing-today) .lh-hint-line { background: var(--ls-sunk-soft); color: var(--ls-ink-2); font-size: var(--ls-fs-1); border-radius: var(--ls-radius-pill); }
+
+/* 阶段点收成纯黑白，色点留在项目名旁 */
+.lh-home :is(.lh-col-doing, .lh-col-doing-today) .lh-phase-dot { border-color: var(--ls-ring-strong); }
+.lh-home :is(.lh-col-doing, .lh-col-doing-today) .lh-phase-dot.is-done { background: var(--ls-ink); border-color: var(--ls-ink); }
+.lh-home :is(.lh-col-doing, .lh-col-doing-today) .lh-phase-dot.is-now { background: var(--ls-ink); border-color: var(--ls-ink); box-shadow: 0 0 0 3px var(--ls-sunk); }
+.lh-home :is(.lh-col-doing, .lh-col-doing-today) .lh-phase-dot.is-later { background: transparent; border-color: var(--ls-ring-strong); }
+
+.lh-home :is(.lh-col-doing, .lh-col-doing-today) .lh-proj .lh-item { min-height: 36px; padding: 6px 0; align-items: center; gap: 10px; margin: 0; background: transparent; border: 0; border-radius: 0; }
+.lh-home :is(.lh-col-doing, .lh-col-doing-today) .lh-proj .lh-item + .lh-item { border-top: 1px solid var(--ls-ring) !important; }
+.lh-home :is(.lh-col-doing, .lh-col-doing-today) .lh-proj .lh-item-label .lh-due { margin-left: 0; }
+.lh-home .lh-col-doing .lh-proj-new-row { margin-top: 12px; }
+.lh-home .lh-col-doing > .lh-col-head .lh-col-badge { margin-left: -4px; padding: 0; background: transparent; color: inherit; font: inherit; }
+.lh-home .lh-col-doing > .lh-col-head .lh-col-icon { display: none; }
+
+/* 路线图 & 经历：纯黑白胶囊时间条 + 6px 莫兰迪色点 + 陶土今日竖线 */
+.lh-home .lh-col-roadmap .lh-rm-toggle { background: var(--ls-seg-bg); border-radius: var(--ls-radius-pill); margin-bottom: 10px; }
+.lh-home .lh-col-roadmap .lh-rm-toggle button { color: var(--ls-ink-2) !important; font-size: var(--ls-fs-1) !important; background: transparent !important; box-shadow: none !important; }
+.lh-home .lh-col-roadmap .lh-rm-toggle button:hover { color: var(--ls-ink) !important; }
+.lh-home .lh-col-roadmap .lh-rm-toggle button.is-on { color: var(--ls-seg-thumb-ink) !important; font-weight: 600; }
+.lh-home :is(.lh-col-roadmap, .lh-col-experience) .lh-rm-wrap { max-height: 360px; overflow-y: auto; overscroll-behavior: contain; }
+.lh-home .lh-col-experience { --lh-proj: var(--ls-cat-slate); }
+.lh-home :is(.lh-col-roadmap, .lh-col-experience) .lh-rm-name,
+.lh-home :is(.lh-col-roadmap, .lh-col-experience) .lh-rm-track { box-sizing: border-box; border-bottom: 1px solid var(--ls-ring); }
+.lh-home :is(.lh-col-roadmap, .lh-col-experience) .lh-rm-marker-row { border-bottom: 0; }
+.lh-home :is(.lh-col-roadmap, .lh-col-experience) .lh-rm-name.lh-rm-months,
+.lh-home :is(.lh-col-roadmap, .lh-col-experience) .lh-rm-track.lh-rm-months { border-bottom-color: var(--ls-ring); }
+.lh-home :is(.lh-col-roadmap, .lh-col-experience) .lh-rm-names { padding: 0; border-right: 1px solid var(--ls-ring); }
+.lh-home :is(.lh-col-roadmap, .lh-col-experience) .lh-rm-name { padding: 0 10px 0 4px; }
+.lh-home :is(.lh-col-roadmap, .lh-col-experience) .lh-rm-dot { background: var(--lh-proj, var(--ls-cat-slate)); }
+.lh-home :is(.lh-col-roadmap, .lh-col-experience) .lh-rm-label { font-size: var(--ls-fs-1); font-weight: 600; color: var(--ls-ink); }
+.lh-home :is(.lh-col-roadmap, .lh-col-experience) .lh-rm-scroll { padding-bottom: 0; }
+.lh-home :is(.lh-col-roadmap, .lh-col-experience) .lh-rm-year { position: absolute; top: 0; overflow: clip; font-size: var(--ls-fs-0); line-height: 24px; color: var(--ls-ink-2); }
+.lh-home :is(.lh-col-roadmap, .lh-col-experience) .lh-rm-year .lh-rm-month-text { position: sticky; left: 0; padding: 0 8px; }
+.lh-home :is(.lh-col-roadmap, .lh-col-experience) .lh-rm-month { border-left: 0; padding: 0; overflow: clip; text-align: center; font-size: var(--ls-fs-1); font-weight: 400; line-height: 27px; color: var(--ls-ink-2); }
+.lh-home :is(.lh-col-roadmap, .lh-col-experience) .lh-rm-month.is-now .lh-rm-month-text { padding: 2px 10px; border-radius: var(--ls-radius-pill); background: var(--ls-primary); color: var(--ls-primary-ink); font-weight: 600; }
+.lh-home :is(.lh-col-roadmap, .lh-col-experience) .lh-rm-gridline { background: var(--ls-ring); opacity: .6; }
+.lh-home :is(.lh-col-roadmap, .lh-col-experience) .lh-rm-bar {
+  height: 22px; padding: 0 10px; line-height: 22px; border-radius: var(--ls-radius-pill); overflow: clip; font-size: var(--ls-fs-0); font-weight: 500;
+  background: var(--ls-sunk); color: var(--ls-ink); box-shadow: none;
+}
+.lh-home :is(.lh-col-roadmap, .lh-col-experience) .lh-rm-bar:hover { background: color-mix(in srgb, var(--ls-ink) 12%, var(--ls-sunk)); }
+.lh-home :is(.lh-col-roadmap, .lh-col-experience) .lh-rm-bar:focus-visible,
+.lh-home .lh-col-roadmap .lh-rm-label:focus-visible { outline: 2px solid var(--ls-mark); outline-offset: 1px; }
+.lh-home :is(.lh-col-roadmap, .lh-col-experience) .lh-rm-bar-fill { position: absolute; inset: 0 auto 0 0; background: color-mix(in srgb, var(--ls-ink) 12%, transparent); pointer-events: none; }
+.lh-home :is(.lh-col-roadmap, .lh-col-experience) .lh-rm-bar-text { position: sticky; left: 8px; display: inline-block; max-width: 100%; vertical-align: top; }
+.lh-home .lh-col-experience .lh-rm-bar { background: var(--ls-sunk-soft); box-shadow: inset 0 0 0 1px var(--ls-ring); }
+.lh-home .lh-col-experience .lh-rm-bar:hover { background: var(--ls-sunk); }
+.lh-home .lh-col-roadmap .lh-rm-bar.is-current { font-weight: 600; background: var(--ls-primary); color: var(--ls-primary-ink); }
+.lh-home .lh-col-roadmap .lh-rm-bar.is-current .lh-rm-bar-fill { background: color-mix(in srgb, var(--ls-primary-ink) 14%, transparent); }
+.lh-home .lh-col-roadmap .lh-rm-bar.is-done { background: var(--ls-sunk-soft); color: var(--ls-ink-3); box-shadow: inset 0 0 0 1px var(--ls-ring); opacity: 1; text-decoration: none; }
+.lh-home .lh-col-roadmap .lh-rm-bar.is-done .lh-rm-bar-fill { display: none; }
+.lh-home :is(.lh-col-roadmap, .lh-col-experience) .lh-rm-today { bottom: 0; width: 1.5px; background: var(--ls-accent); opacity: .9; border-radius: 0; z-index: 3; }
+.lh-home :is(.lh-col-roadmap, .lh-col-experience) .lh-rm-today::before { content: ""; position: absolute; top: -3px; left: -3px; width: 7px; height: 7px; border-radius: 50%; background: var(--ls-accent); }
+.lh-home .lh-col-roadmap .lh-rm-due { position: absolute; top: 2px; bottom: 2px; width: 0; border-left: 1px dashed var(--ls-ink-3); z-index: 2; color: var(--ls-ink-2); }
+.lh-home .lh-col-roadmap .lh-rm-due.is-late { border-left-color: var(--ls-accent); color: var(--ls-accent-fg); }
+.lh-home .lh-col-roadmap .lh-rm-due-flag { position: absolute; top: -1px; left: 0; display: flex; padding: 1px; border-radius: var(--ls-radius-xs); background: var(--ls-card); }
+.lh-home .lh-col-roadmap .lh-rm-due-flag svg { width: 12px; height: 12px; }
+
+/* 想做和排队 */
+.lh-home .lh-col-queue .lh-later-sum { font-size: var(--ls-fs-1); color: var(--ls-ink-2); }
+.lh-home .lh-col-queue .lh-later-row { font-size: var(--ls-fs-2); color: var(--ls-ink); border-radius: var(--ls-radius-m); }
+.lh-home .lh-col-queue .lh-later-row:hover { background: var(--ls-sunk-soft); }
+.lh-home .lh-col-queue .lh-later-row .ls-tag { margin-left: auto; position: static; }
+.lh-home .lh-col-queue .lh-later-act { flex: none; }
+.lh-home .lh-col-experience > .lh-col-head .lh-col-badge { margin-inline-start: -2px; padding-inline: 4px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .lh-home .lh-col-queue .lh-later-row { transition: background-color var(--ls-ease); }
+  .lh-home :is(.lh-col-roadmap, .lh-col-experience) .lh-rm-bar { transition: background-color var(--ls-ease), box-shadow var(--ls-ease); }
+}

@@ -1,0 +1,10 @@
+{
+  "id": "gugu",
+  "name": "咕咕",
+  "version": "1.0.0",
+  "minAppVersion": "1.11.4",
+  "description": "咕咕（Gugu）的主页：今天、方向、工作台、日历、想法、复盘和流程台看板。",
+  "author": "otyswkydo",
+  "authorUrl": "https://github.com/otyswkydo",
+  "isDesktopOnly": false
+}

@@ -1,0 +1,284 @@
+/* 日历页（201 号票，便当盒）：去掉外层大白卡，工具栏 + 7 天日期胶囊条 + 待排/时间轴独立成卡；
+   每件事按来源上色（--ev，layout.ts evColor）：3px 竖条 + 很浅的同色底，日、周、月、待排、全天条、今天页同一件事同一个颜色；
+   今天数字、胶囊圆点与现在线用唯一陶土暖色；保留 dragify 速度倾斜拖拽手感与窄屏周视图一屏三天按天吸附。 */
+
+/* 待办、习惯、提醒的固定色；项目和领域的色由 view.ts 写在主页根上 */
+:is(.lh-home, .ls-surface) { --lh-c-todo: var(--ls-cat-mint); --lh-c-default: var(--ls-cat-slate); --lh-c-habit: var(--ls-cat-slate); --lh-c-reminder: var(--ls-cat-slate); }
+:is(.lh-home, .ls-surface) .k-rem { --c: var(--ls-ink-2); }
+
+/* 去掉日历页最外层大白卡：工具栏、日期胶囊条、待排、时间轴直接落在页面底色上 */
+.lh-home .lh-col-calendar > .lh-col-head { display: none; }
+.lh-home .lh-col-calendar.ls-card-soft,
+.lh-home.is-narrow .lh-col-calendar.ls-card-soft { background: transparent; border: 0; border-radius: 0; box-shadow: none; padding: 0; }
+.lh-home:not(.is-narrow) .lh-main:has(.lh-col-calendar) { padding-bottom: 16px; }
+
+/* 工具栏：左「YYYY年 M月」大标题 + 分段条「日 / 周 / 月」；右「今天」小胶囊、‹、›、刷新 */
+.lh-home .lh-cal-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; margin-bottom: 12px; }
+.lh-home .lh-cal-bar-left { display: flex; align-items: center; gap: 12px; min-width: 0; flex-wrap: wrap; }
+.lh-home .lh-cal-title { font-size: var(--ls-fs-4); font-weight: 600; letter-spacing: -0.02em; color: var(--ls-ink); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lh-home .lh-cal-bar .lh-seg { background: var(--ls-seg-bg); border-radius: var(--ls-radius-pill); }
+.lh-home .lh-cal-bar .lh-seg button { width: auto; min-width: 36px; padding: 0 12px; white-space: nowrap; font-size: var(--ls-fs-1); color: var(--ls-ink-2); }
+.lh-home .lh-cal-bar .lh-seg button:hover { color: var(--ls-ink); }
+.lh-home .lh-cal-bar .lh-seg button.is-on { color: var(--ls-seg-thumb-ink); font-weight: 600; }
+.lh-home .lh-cal-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.lh-home .lh-cal-today { min-height: 32px; padding: 0 12px; font-size: var(--ls-fs-1); }
+.lh-home.is-narrow .lh-cal-today,
+.ls-compact .lh-home .lh-cal-today { position: relative; height: 32px; min-height: 32px; }
+/* 窄屏看着 32px 高，上下各多 6px 透明触控区凑够 --ls-tap */
+.lh-home.is-narrow .lh-cal-today::before,
+.ls-compact .lh-home .lh-cal-today::before { content: ""; position: absolute; inset: -6px 0; }
+.lh-home .lh-cal-bar :is(.ls-btn-icon, .ls-btn-text) { min-width: 32px; }
+.lh-home.is-narrow .lh-cal-bar .ls-btn-icon { min-width: var(--ls-tap); min-height: var(--ls-tap); }
+/* 窄屏两行：上面月份和「今天 ‹ ›」，下面分段条占满、刷新在行尾 */
+.lh-home.is-narrow .lh-cal-bar { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto; gap: 8px 0; }
+.lh-home.is-narrow .lh-cal-bar :is(.lh-cal-bar-left, .lh-cal-nav) { display: contents; }
+.lh-home.is-narrow .lh-cal-bar .lh-cal-today { grid-area: 1 / 2; }
+.lh-home.is-narrow .lh-cal-bar .lh-cal-today + .ls-btn-icon { grid-area: 1 / 3; }
+.lh-home.is-narrow .lh-cal-bar .lh-cal-today + .ls-btn-icon + .ls-btn-icon { grid-area: 1 / 4; }
+.lh-home.is-narrow .lh-cal-bar .lh-cal-title { grid-area: 1 / 1; }
+.lh-home.is-narrow .lh-cal-bar .lh-seg { grid-area: 2 / 1 / auto / 4; display: flex; margin-inline-end: 8px; }
+.lh-home.is-narrow .lh-cal-bar .lh-seg button { flex: 1 1 0; justify-content: center; }
+.lh-home.is-narrow .lh-cal-bar .lh-cal-nav > :last-child { grid-area: 2 / 4; }
+.lh-home .lh-cal-sync { font-size: var(--ls-fs-1); color: var(--ls-ink-2); margin: 0 0 12px; }
+.lh-home .lh-cal-sync.is-error { color: var(--ls-accent-fg); }
+
+/* 7 天日期胶囊条（只在日视图） */
+.lh-home .lh-date-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); --gap: 8px; gap: var(--gap); position: relative; margin-bottom: 12px; }
+.lh-home .lh-date-pill {
+  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+  min-width: 0; height: auto; padding: 7px 4px;
+  border: 0; border-radius: var(--ls-radius-l); background: var(--ls-card); color: var(--ls-ink);
+  box-shadow: var(--ls-soft-shadow); cursor: pointer;
+}
+.lh-home .lh-date-pill:focus-visible { outline: 2px solid var(--ls-mark); outline-offset: 2px; }
+.lh-home .lh-date-pill-wk { font-size: var(--ls-fs-0); font-weight: 400; color: var(--ls-ink-2); line-height: 1.2; }
+.lh-home .lh-date-pill-num { font-size: var(--ls-fs-h); font-weight: 600; font-variant-numeric: tabular-nums; line-height: 1.18; }
+.lh-home .lh-date-pill-cnt { font-size: var(--ls-fs-0); font-weight: 400; color: var(--ls-ink-3); line-height: 1.2; }
+.lh-home .lh-date-pill.is-today .lh-date-pill-num { color: var(--ls-accent-fg); }
+.lh-home .lh-date-pill.is-today::after { content: ""; position: absolute; top: 8px; right: 8px; width: 5px; height: 5px; border-radius: 50%; background: var(--ls-accent); }
+.lh-home .lh-date-pill.is-selected { background: var(--ls-primary); color: var(--ls-primary-ink); box-shadow: var(--ls-shadow-sticker); }
+.lh-home .lh-date-pill.is-selected .lh-date-pill-wk,
+.lh-home .lh-date-pill.is-selected .lh-date-pill-cnt { color: color-mix(in srgb, var(--ls-primary-ink) 65%, transparent); }
+.lh-home .lh-date-pill.is-selected .lh-date-pill-num { color: var(--ls-primary-ink); }
+/* 换天时滑过去的黑胶囊（calendar/index.ts glideStrip）：只在滑的时候有 */
+.lh-home .lh-date-thumb { position: absolute; inset: 0 auto 0 0; width: calc((100% - 6 * var(--gap)) / 7); border-radius: var(--ls-radius-l); background: var(--ls-primary); pointer-events: none; z-index: 1; }
+.lh-home .lh-date-strip.is-gliding .lh-date-pill.is-selected { background: transparent; box-shadow: none; z-index: 2; }
+@container (max-width: 600px) {
+  .lh-home .lh-cal-bar { margin-bottom: 12px; }
+  .lh-home .lh-date-strip { --gap: 4px; margin-bottom: 12px; }
+  .lh-home .lh-date-pill { padding: 8px 2px; border-radius: var(--ls-radius-m); min-height: var(--ls-tap); }
+  .lh-home .lh-date-pill-num { font-size: var(--ls-fs-3); }
+  .lh-home .lh-date-pill.is-today::after { top: 6px; right: 6px; }
+}
+
+/* 日视图待排 + 时间轴双栏布局 */
+.lh-home .lh-planner { grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 0; }
+@container (min-width: 760px) {
+  .lh-home .lh-planner:not(.is-week) { grid-template-columns: minmax(256px, 284px) minmax(0, 1fr); align-items: stretch; }
+  .lh-home .lh-planner:not(.is-week) .lh-pending { height: 0; min-height: 100%; }
+  .lh-home .lh-planner:not(.is-week) .lh-pending > * { flex-shrink: 0; }
+  .lh-home .lh-planner:not(.is-week) .lh-pending > .lh-pending-list { flex-shrink: 1; }
+}
+
+/* 待排卡：浅灰底、白底圆角小卡、左边 3px 黑/灰内嵌竖条 */
+.lh-home .lh-pending { background: var(--ls-sunk-soft); border: 1px solid var(--ls-ring); border-radius: var(--ls-radius-l); padding: 14px; gap: 10px; }
+.lh-home .lh-pending.is-over { border: 1.5px dashed var(--ls-mark); background: var(--ls-sunk); }
+.lh-home .lh-pending-head > .lh-label { font-size: var(--ls-fs-1); font-weight: 600; color: var(--ls-ink-2); }
+.lh-home .lh-pending-list { display: flex; flex-direction: column; gap: 8px; flex: 1 1 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scroll-snap-type: y mandatory; scrollbar-width: none; margin-inline: -14px; padding-inline: 14px; }
+.lh-home .lh-pending-list::-webkit-scrollbar { display: none; }
+.lh-home .lh-pending-list > * { flex-shrink: 0; scroll-snap-align: start; }
+.lh-home .lh-pi { background: var(--ls-card); border-left: 0; box-shadow: var(--ls-soft-shadow); color: var(--ls-ink); }
+.lh-home .lh-pi .lh-pi-text { font-size: var(--ls-fs-2); font-weight: 600; line-height: 1.35; }
+.lh-home .lh-pi:not(.is-expanded) .lh-pi-text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.lh-home .lh-pi-label { margin-top: 3px; font-size: var(--ls-fs-0); color: var(--ls-ink-2); }
+@container (max-width: 759px) {
+  .lh-home .lh-planner { gap: 12px; }
+  .lh-home .lh-planner.is-stacked .lh-pending { overflow: hidden; }
+  .lh-home .lh-pi .lh-pi-place { min-width: var(--ls-tap); min-height: var(--ls-tap); }
+}
+
+/* 时间轴一屏高 + 下滑吸附到时间轴顶 */
+.lh-home.view-content:has(.lh-tl-scroll.is-fit), .lh-home:not(.is-narrow) .lh-main:has(.lh-tl-scroll.is-fit) { scroll-snap-type: y proximity; }
+.lh-home:not(.is-narrow) .lh-main:has(.lh-tl-scroll.is-fit) > :first-child { scroll-snap-align: start; scroll-margin-top: 100px; }
+.lh-home .lh-tl-scroll.is-fit { scroll-snap-align: start; scroll-margin-top: 8px; }
+.lh-home .lh-planner.is-stacked .lh-tl-scroll.is-fit { scroll-snap-align: none; }
+.lh-home .lh-planner.is-stacked .lh-pending { scroll-snap-align: start; }
+.lh-home.view-content:has(.lh-tl-scroll.is-fit) > :first-child { scroll-snap-align: start; scroll-margin-top: 100px; }
+
+/* 手机、窄屏周视图：一屏三天，左右滑按天吸附 */
+.ls-compact .lh-home .lh-planner.is-week .lh-tl-scroll,
+.lh-home.is-narrow .lh-planner.is-week .lh-tl-scroll { container-type: inline-size; scroll-snap-type: x mandatory; }
+.ls-compact .lh-home .lh-planner.is-week :is(.lh-tl-sticky, .lh-tl-head, .lh-tl-body),
+.lh-home.is-narrow .lh-planner.is-week :is(.lh-tl-sticky, .lh-tl-head, .lh-tl-body) { min-width: calc(44px + var(--days) * (100cqw - 44px) / 3); }
+.ls-compact .lh-home .lh-planner.is-week .lh-tl-col,
+.lh-home.is-narrow .lh-planner.is-week .lh-tl-col { scroll-snap-align: start; scroll-margin-left: 44px; }
+
+/* 时间轴卡片与表头 */
+.lh-home .lh-tl { position: relative; --tl-gutter: 52px; }
+.lh-home.is-narrow .lh-tl, .ls-compact .lh-home .lh-tl { --tl-gutter: 44px; }
+.lh-home .lh-tl-scroll { border-radius: var(--ls-radius-l); border: 0; background: var(--ls-card); box-shadow: var(--ls-soft-shadow); }
+.lh-home .lh-tl-sticky { position: sticky; top: 0; z-index: 3; background: var(--ls-card); }
+.lh-home .lh-planner.is-week .lh-tl-sticky { min-width: calc(var(--tl-gutter) + var(--days) * 88px); }
+.lh-home .lh-planner.is-week :is(.lh-tl-head, .lh-tl-body) { min-width: calc(var(--tl-gutter) + var(--days) * 88px); }
+.lh-home .lh-tl-sticky .lh-tl-head { position: static; padding: 0; }
+.lh-home .lh-tl-head { grid-template-columns: var(--tl-gutter) repeat(var(--days), minmax(0, 1fr)); border-bottom-color: var(--ls-ring); background: var(--ls-card); }
+.lh-home .lh-tl-body { grid-template-columns: var(--tl-gutter) minmax(0, 1fr); }
+.lh-home .lh-tl-corner, .lh-home .lh-tl-hours { background: var(--ls-card); }
+.lh-home .lh-tl-day { padding: 10px 6px; gap: 2px; border-left: 1px solid var(--ls-ring); }
+.lh-home .lh-tl-day .lh-meta { font-size: var(--ls-fs-0); color: var(--ls-ink-2); }
+.lh-home .lh-tl-date { font-size: var(--ls-fs-3); font-weight: 600; min-width: 28px; height: 24px; display: inline-flex; align-items: center; justify-content: center; font-variant-numeric: tabular-nums; }
+.lh-home .lh-tl-day.is-today > .lh-tl-date { color: var(--ls-accent-fg); font-weight: 600; }
+.lh-home .lh-tl-hour { font-size: var(--ls-fs-0); color: var(--ls-ink-3); }
+.lh-home .lh-tl-col { border-left-color: var(--ls-ring); background-image: repeating-linear-gradient(to bottom, var(--ls-ring) 0 1px, transparent 1px var(--hour-height)); }
+.lh-home .lh-tl-col.is-over { background-color: var(--ls-sunk-soft); }
+.lh-home .lh-planner:not(.is-week) .lh-tl-col > :is(.lh-blk, .lh-busy) {
+  left: calc((100% - var(--routine-lane)) * var(--block-start, 0) + 8px);
+  right: calc(var(--routine-lane) + (100% - var(--routine-lane)) * var(--block-end, 0) + 8px);
+}
+.lh-home .lh-cal-preview { border-color: var(--ls-mark); background: var(--ls-sunk-soft); color: var(--ls-ink); border-radius: var(--ls-radius-m); }
+
+/* 全天条（无内容时不渲染；浅底细边胶囊，按来源上色） */
+.lh-home .lh-tl-allday { display: grid; grid-template-columns: var(--tl-gutter) minmax(0, 1fr); border-bottom: 1px solid var(--ls-ring); background: var(--ls-sunk-soft); }
+.lh-home .lh-tl-allday-label { position: sticky; left: 0; z-index: 2; display: flex; align-items: center; justify-content: flex-end; padding: 6px 8px 6px 2px; font-size: var(--ls-fs-0); color: var(--ls-ink-2); white-space: nowrap; background: var(--ls-sunk-soft); }
+.lh-home .lh-tl-allday-grid { display: grid; grid-template-columns: repeat(var(--days), minmax(0, 1fr)); gap: 4px 0; padding: 6px 8px 6px 4px; min-width: 0; }
+:is(.lh-home, .ls-surface) .lh-allday-bar { display: flex; align-items: center; gap: 6px; min-width: 0; height: 24px; padding: 0 10px; margin: 0 2px; border-radius: var(--ls-radius-pill); border: 0; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ev, var(--ls-cat-slate)) 34%, transparent); background: color-mix(in oklab, var(--ev, var(--ls-cat-slate)) var(--ls-ev-fill), var(--ls-card)); color: var(--ls-ink); font-size: var(--ls-fs-1); font-weight: 500; line-height: 24px; cursor: pointer; overflow: hidden; }
+.lh-home .lh-planner:not(.is-week) .lh-allday-bar { justify-self: start; max-width: calc(100% - 4px); }
+:is(.lh-home, .ls-surface) .lh-allday-bar.is-cont-before { margin-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+:is(.lh-home, .ls-surface) .lh-allday-bar.is-cont-after { margin-right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+/* 日视图只有一天宽，条不顶到边：跨几天的两头也是圆的 */
+.lh-home .lh-planner:not(.is-week) .lh-allday-bar.lh-allday-bar { margin-inline: 2px; border-radius: var(--ls-radius-pill); }
+:is(.lh-home, .ls-surface) .lh-allday-bar:focus-visible { outline: 2px solid var(--ls-mark); outline-offset: 1px; }
+:is(.lh-home, .ls-surface) .lh-allday-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lh-home .lh-allday-more { justify-self: start; height: 24px; min-height: 24px; padding: 0 8px; margin: 0 2px; font-size: var(--ls-fs-1); line-height: 24px; }
+:is(.lh-home, .ls-surface) .lh-allday-pop-list { display: flex; flex-direction: column; gap: 4px; }
+:is(.lh-home, .ls-surface) .lh-allday-pop :is(.lh-allday-bar, .lh-month-bar) { margin: 0; height: auto; min-height: 28px; padding: 2px 10px; }
+
+/* 虚线空档（只在日视图，今天和以后） */
+.lh-home .lh-open-slot {
+  position: absolute; z-index: 1; box-sizing: border-box;
+  left: 8px; right: calc(var(--routine-lane) + 8px);
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 0 12px;
+  border: 1.5px dashed var(--ls-ring-strong); border-radius: var(--ls-radius-m);
+  background: transparent; box-shadow: none;
+  font-size: var(--ls-fs-1); font-weight: 400; color: var(--ls-ink-3); cursor: pointer;
+}
+.lh-home .lh-open-slot-icon { display: inline-flex; }
+.lh-home .lh-open-slot-icon svg { width: 14px; height: 14px; }
+.lh-home .lh-open-slot:hover { border-color: var(--ls-ink); color: var(--ls-ink); background: var(--ls-sunk-soft); }
+.lh-home .lh-open-slot:focus-visible { outline: 2px solid var(--ls-mark); outline-offset: 2px; }
+
+/* 时间块：浅底、细边、竖条都从 --ev 来 */
+.lh-home :is(.lh-blk, .lh-busy) {
+  background: color-mix(in oklab, var(--ev, var(--ls-cat-slate)) var(--ls-ev-fill), var(--ls-card));
+  border: 1px solid color-mix(in oklab, var(--ev, var(--ls-cat-slate)) 34%, transparent); box-shadow: none; color: var(--ls-ink);
+}
+.lh-home .lh-blk.is-rolled { border-style: dashed; }
+.lh-home .lh-blk-title { font-weight: 600; }
+.lh-home .lh-blk-check svg { color: var(--ls-primary-ink); }
+.lh-home .lh-busy-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+:is(.lh-home, .ls-surface) .lh-cal-lock { display: inline-flex; flex: none; margin-inline-start: auto; color: var(--ls-ink-2); }
+:is(.lh-home, .ls-surface) .lh-cal-lock svg { width: 12px; height: 12px; }
+.lh-home .lh-planner.is-week :is(.lh-blk, .lh-busy) { padding-left: 14px; padding-right: 6px; }
+.lh-home .lh-planner.is-week :is(.lh-blk, .lh-busy)::before { left: 5px; }
+.lh-home .lh-planner.is-week :is(.lh-busy, .lh-blk).is-compact :is(.lh-busy-meta, .lh-blk-meta) { display: none; }
+
+/* 现在线：陶土色线 + 左端圆点 */
+.lh-home .lh-tl-now { height: 1.5px; background: var(--ls-accent); z-index: 4; }
+.lh-home .lh-tl-now::before { content: ""; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--ls-accent); }
+
+/* 拖拽源占位与跳过提醒 */
+.lh-home .lh-planner .is-touch-held:not(.lh-tl-col) { outline: 2px solid var(--ls-mark); outline-offset: -2px; }
+.lh-home .lh-tl-col > :is(.lh-busy, .lh-blk).is-dragging { background: transparent; border: 1.5px dashed var(--ls-ring-hover); box-shadow: none; opacity: 1; }
+.lh-home .lh-tl-col > :is(.lh-blk, .lh-busy).is-dragging::before { display: none; }
+.lh-home .lh-tl-col > .is-dragging > * { visibility: hidden; }
+.lh-home .lh-busy.is-sub { opacity: .82; }
+.lh-home :is(.lh-blk.is-routine, .lh-dot, .lh-chip).is-skipped { opacity: .45; }
+.lh-home :is(.lh-blk.is-routine, .lh-dot, .lh-chip).is-skipped:is(:hover, :focus-within, :focus-visible) { opacity: .8; }
+
+/* 更早／更晚浮标 */
+.lh-home .lh-tl-hint {
+  position: absolute; z-index: 4; width: auto; max-width: calc(100% - 64px); min-height: 28px; height: auto;
+  display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px;
+  border: 0; border-radius: var(--ls-radius-btn); background: var(--ls-glass); -webkit-backdrop-filter: var(--ls-glass-fx); backdrop-filter: var(--ls-glass-fx); color: var(--ls-ink-2);
+  box-shadow: 0 0 0 1px var(--ls-ring-strong), var(--ls-shadow-soft); font-size: var(--ls-fs-1); cursor: pointer;
+}
+.lh-home .lh-tl-hint.is-down { bottom: 6px; }
+.lh-home .lh-tl-hint[hidden] { display: none; }
+@media (hover: hover) { .lh-home .lh-tl-hint:hover { color: var(--ls-ink); text-decoration: none; background: var(--ls-sunk); } }
+
+/* 月视图（独立白卡，条目按来源上色） */
+.lh-home .lh-month-box { position: relative; --ls-page-top: 14px; container-type: inline-size; background: var(--ls-card); border-radius: var(--ls-radius-l); box-shadow: var(--ls-soft-shadow); padding: 14px; }
+.lh-home .lh-month { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.lh-home .lh-month-head { padding: 4px 6px 10px; text-align: center; font-size: var(--ls-fs-1); color: var(--ls-ink-2); }
+.lh-home .lh-month-week { grid-column: 1 / -1; position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.lh-home .lh-month-week .lh-month-entries { margin-top: calc(var(--bar-rows, 0) * 20px); }
+.lh-home .lh-month-bars { position: absolute; left: 0; right: 0; top: 32px; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px 0; pointer-events: none; z-index: 2; }
+:is(.lh-home, .ls-surface) .lh-month-bar { pointer-events: auto; display: flex; align-items: center; gap: 5px; min-width: 0; height: 18px; padding: 0 7px; margin: 0 2px; border-radius: var(--ls-radius-pill); border: 0; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ev, var(--ls-cat-slate)) 34%, transparent); background: color-mix(in oklab, var(--ev, var(--ls-cat-slate)) var(--ls-ev-fill), var(--ls-card)); color: var(--ls-ink); font-size: var(--ls-fs-0); font-weight: 500; line-height: 18px; cursor: pointer; overflow: hidden; }
+:is(.lh-home, .ls-surface) .lh-month-bar.is-editable { cursor: grab; }
+:is(.lh-home, .ls-surface) .lh-month-bar.is-cont-before { margin-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
+:is(.lh-home, .ls-surface) .lh-month-bar.is-cont-after { margin-right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+:is(.lh-home, .ls-surface) .lh-month-bar:focus-visible { outline: 2px solid var(--ls-mark); outline-offset: 1px; }
+:is(.lh-home, .ls-surface) .lh-month-bar-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lh-home .lh-month-bar-more { pointer-events: auto; justify-self: start; height: 18px; min-height: 18px; padding: 0 6px; margin: 0 2px; font-size: var(--ls-fs-1); line-height: 18px; }
+.lh-home .lh-month-day { box-sizing: border-box; min-height: var(--lh-month-day-h, 100px); min-width: 0; padding: 6px; border-top: 1px solid var(--ls-ring); cursor: copy; }
+.lh-home .lh-month-day.is-other { opacity: .42; }
+.lh-home .lh-month-num { width: 26px; height: 26px; margin: 0 0 3px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; box-shadow: none; background: transparent; color: var(--ls-ink); font-size: var(--ls-fs-1); font-weight: 500; font-variant-numeric: tabular-nums; }
+.lh-home .lh-month-num:focus-visible { outline: 2px solid var(--ls-mark); outline-offset: 2px; }
+.lh-home .lh-month-day.is-today > .lh-month-num { color: var(--ls-accent-fg); font-weight: 600; }
+.lh-home .lh-month-day.is-selected > .lh-month-num { background: var(--ls-primary); color: var(--ls-primary-ink); font-weight: 600; }
+.lh-home .lh-month-day.is-selected.is-today > .lh-month-num { background: var(--ls-accent); color: var(--ls-primary-ink); font-weight: 600; }
+.lh-home .lh-month-dots { display: none; }
+:is(.lh-home, .ls-surface) .lh-chip-text { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lh-home .lh-month .lh-chip { position: relative; display: flex; align-items: center; gap: 4px; min-width: 0; border-radius: var(--ls-radius-xs); padding: 1px 6px 1px 10px; margin-bottom: 2px; font-size: var(--ls-fs-0); line-height: 17px; border-left: 0; background: color-mix(in oklab, var(--ev, var(--ls-cat-slate)) var(--ls-ev-fill), var(--ls-card)); color: var(--ls-ink); }
+.lh-home .lh-month .lh-chip::before { content: ""; position: absolute; left: 3px; top: 3px; bottom: 3px; width: 2.5px; border-radius: var(--ls-radius-pill); background: var(--ev, var(--ls-cat-slate)); }
+.lh-home .lh-month .lh-chip.is-done .lh-chip-text { color: var(--ls-ink-2); text-decoration: line-through; }
+:is(.lh-home, .ls-surface) .lh-month-pop .lh-chip { position: relative; display: flex; align-items: center; gap: 6px; padding: 4px 8px 4px 14px; border-radius: var(--ls-radius-s); background: color-mix(in oklab, var(--ev, var(--ls-cat-slate)) var(--ls-ev-fill), var(--ls-card)); color: var(--ls-ink); font-size: var(--ls-fs-1); }
+:is(.lh-home, .ls-surface) .lh-month-pop .lh-chip::before { content: ""; position: absolute; left: 5px; top: 5px; bottom: 5px; width: 3px; border-radius: var(--ls-radius-pill); background: var(--ev, var(--ls-cat-slate)); }
+:is(.lh-home, .ls-surface) .lh-month-pop .lh-chip-text { white-space: normal; }
+.lh-home .lh-month .lh-month-more .lh-pa-toggle { margin-left: 0; width: 100%; justify-content: flex-start; white-space: nowrap; height: auto; min-height: 17px; padding: 0 4px; }
+.lh-home .lh-month .lh-month-more .lh-pa-list { gap: 0; }
+.lh-home .lh-month-day:is(:hover, .is-drop) { box-shadow: inset 0 0 0 1px var(--ls-ring-strong); }
+.lh-home .lh-month-detail { display: none; }
+.lh-home .lh-month-detail-head { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+.lh-home .lh-month-detail-title { font-size: var(--ls-fs-3); font-weight: 600; color: var(--ls-ink); font-variant-numeric: tabular-nums; margin-inline-end: auto; }
+.lh-home .lh-month-detail-actions { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+.lh-home .lh-month-detail-list { display: flex; flex-direction: column; }
+.lh-home .lh-month-detail-list .lh-chip { position: relative; display: flex; align-items: center; gap: 6px; box-sizing: border-box; min-width: 0; min-height: 36px; margin: 0; padding: 8px 4px 8px 14px; border: 0; border-radius: 0; background: transparent; color: var(--ls-ink); font-size: var(--ls-fs-2); line-height: 20px; }
+.lh-home .lh-month-detail-list .lh-chip::before { content: ""; position: absolute; left: 2px; top: 9px; bottom: 9px; width: 3px; border-radius: var(--ls-radius-pill); background: var(--ev, var(--ls-cat-slate)); }
+.lh-home .lh-month-detail-list .lh-chip + .lh-chip { border-top: 1px solid var(--ls-ring); }
+.lh-home .lh-month-detail-list .lh-chip.is-done .lh-chip-text { color: var(--ls-ink-2); text-decoration: line-through; }
+.lh-home .lh-month-detail-list .lh-chip:is(.is-event, .is-draggable) { cursor: pointer; }
+.lh-home .lh-month-detail-list .lh-chip:focus-visible { outline: 2px solid var(--ls-mark); outline-offset: -2px; }
+@container (max-width: 560px) {
+  .lh-home .lh-month-box { padding: 10px; }
+  .lh-home .lh-month-day { height: 48px; min-height: 48px; padding: 6px 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; cursor: pointer; }
+  .lh-home .lh-month-num { margin: 0; }
+  .lh-home .lh-month-day.is-selected > .lh-month-num { background: var(--ls-primary); color: var(--ls-primary-ink); font-weight: 600; }
+  .lh-home .lh-month-day.is-selected.is-today > .lh-month-num { background: var(--ls-accent); color: var(--ls-primary-ink); font-weight: 600; }
+  .lh-home .lh-month-dots { display: flex; align-items: center; justify-content: center; flex-wrap: nowrap; gap: 3px; height: 6px; min-height: 6px; }
+  .lh-home .lh-month-dot { flex: none; width: 4px; height: 4px; border-radius: 50%; background: var(--ev, var(--ls-ink)); }
+  .lh-home .lh-month-entries { display: none; }
+  .lh-home .lh-month-bars { display: none; }
+  .lh-home .lh-month-detail { display: block; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--ls-ring); }
+  .lh-home .lh-month-detail-actions .ls-btn-icon { min-width: var(--ls-tap); min-height: var(--ls-tap); }
+}
+
+/* 页脚：图例（有固定时刻提醒线时出现）+ 右侧同步时间 */
+.lh-home .lh-cal-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin: 8px 2px 0; font-size: var(--ls-fs-0); color: var(--ls-ink-2); }
+.lh-home .lh-cal-legend:empty { display: none; }
+.lh-home .lh-cal-legend span { display: inline-flex; align-items: center; gap: 4px; }
+.lh-home .lh-cal-legend .lh-cal-synced { margin-left: auto; gap: 0; }
+/* 页脚 ⓘ 的点击区往外扩了 10px：手机上贴着右边会把页面撑宽，让进来 */
+.lh-home.is-narrow .lh-cal-legend { padding-right: 10px; }
+.lh-home .lh-cal-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--c); }
+.lh-home .lh-cal-legend .k-rem .lh-cal-dot { width: 12px; height: 0; border-radius: 0; background: none; border-top: 1px solid var(--ls-ink-2); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .lh-home .lh-cal-bar .lh-seg button { transition: background var(--ls-ease), box-shadow var(--ls-ease), color var(--ls-ease); }
+  .lh-home .lh-date-pill { transition: background-color var(--ls-ease), color var(--ls-ease), transform var(--ls-ease), box-shadow var(--ls-ease); }
+  .lh-home .lh-date-pill:hover { transform: translateY(-1px); }
+  .lh-home .lh-open-slot { transition: border-color var(--ls-ease), color var(--ls-ease), background-color var(--ls-ease); }
+  .lh-home .lh-month-day { transition: box-shadow var(--ls-ease); }
+  .lh-home .lh-month-num { transition: background-color var(--ls-ease), color var(--ls-ease); }
+}
