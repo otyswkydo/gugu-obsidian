@@ -81,6 +81,7 @@
 .lh-home .lh-col-report-top3 .lh-rp-top-dot svg { width: 12px; height: 12px; }
 .lh-home .lh-col-report-top3 .lh-rp-top-text { flex: 0 1 auto; min-width: 0; font-size: var(--ls-fs-2); color: var(--ls-ink); overflow-wrap: anywhere; }
 .lh-home .lh-col-report-top3 .lh-rp-top.is-done .lh-rp-top-text { color: var(--ls-ink-2); text-decoration: line-through; }
+.lh-home .lh-col-report-top3 .lh-rp-top-why { flex: 1 0 100%; min-width: 0; font-size: var(--ls-fs-1); color: var(--ls-ink-2); overflow-wrap: anywhere; }
 .lh-home .lh-col-report-top3 .lh-rp-top-btn { flex: none; min-height: 32px; margin-inline-end: -10px; }
 .lh-home .lh-col-report-top3 .lh-rp-nw-state { flex: none; max-width: 55%; display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; flex-wrap: wrap; }
 .lh-home .lh-col-report-top3 .lh-rp-nw-state > .ls-btn-text:last-child { margin-inline-end: -10px; }

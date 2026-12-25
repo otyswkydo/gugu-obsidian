@@ -8697,6 +8697,13 @@ body.theme-dark {
   color: var(--ls-ink-2);
   text-decoration: line-through;
 }
+.lh-home .lh-col-report-top3 .lh-rp-top-why {
+  flex: 1 0 100%;
+  min-width: 0;
+  font-size: var(--ls-fs-1);
+  color: var(--ls-ink-2);
+  overflow-wrap: anywhere;
+}
 .lh-home .lh-col-report-top3 .lh-rp-top-btn {
   flex: none;
   min-height: 32px;

@@ -35,7 +35,8 @@ export interface Report {
   relief: AdjustKind[];
   /** 下周最重要的几件（最多 3 条） */
   /** source：行末 ` · [[来源]]` 里的来源（项目或待办文件，去掉 .md）；老格式没写就没有 */
-  top3: { text: string; done: boolean; source?: string }[];
+  /** why：来源的显示文字 `[[来源|理由]]`，为什么挑它；没写或只是来源名就没有 */
+  top3: { text: string; done: boolean; source?: string; why?: string }[];
   /** 周末进度：项目（链接里的路径，去掉 .md）→ 0–100 */
   progress: { link: string; value: number }[];
 }
@@ -105,7 +106,7 @@ export function parseReport(text: string | null, week: string, issues?: string[]
       // 只看前三行（没填的「…」也占一行）
       if (++top3Lines > 3) skip("下周最重要的事最多写 3 条");
       else if (!text || /^[…\.]+$/.test(text)) skip("请写具体行动或删掉占位行");
-      else r.top3.push({ text, done: !!t && t[1] !== " ", ...(src ? { source: src[2].replace(/\.md$/, "").trim() } : {}) });
+      else r.top3.push({ text, done: !!t && t[1] !== " ", ...(src ? sourceAndWhy(src[2], src[3]) : {}) });
     } else if (sec === "周末进度") {
       const lk = LINK.exec(raw);
       const v = lk && /^(\d+(?:\.\d+)?)\s*%?/.exec(raw.slice(lk[0].length));
@@ -121,12 +122,21 @@ export function parseReport(text: string | null, week: string, issues?: string[]
 }
 
 /** 链接 → 项目名（整理/23 项目/个人网站/项目 → 个人网站） */
-/** `<行动> · [[<来源>]]`（来源可带 |别名） */
-const TOP3_SOURCE = /^(.*?)\s*[·・]\s*\[\[([^\]|]+)(?:\|[^\]]*)?\]\]\s*$/;
+/** `<行动> · [[<来源>|<理由>]]`（理由可省） */
+const TOP3_SOURCE = /^(.*?)\s*[·・]\s*\[\[([^\]|]+)(?:\|([^\]]*))?\]\]\s*$/;
 export const linkName = (link: string) => {
   const parts = link.split("/");
   return parts[parts.length - 1] === "项目" && parts.length > 1 ? parts[parts.length - 2] : parts[parts.length - 1];
 };
+
+/** 来源和理由；旧周报的别名只是来源名（如 `|待办`），不当理由 */
+function sourceAndWhy(link: string, alias = ""): { source: string; why?: string } {
+  const source = link.replace(/\.md$/, "").trim();
+  const why = alias.trim();
+  const path = source.replace(/#.*$/, "");
+  const names = [source, path, linkName(path), path.split("/").pop()];
+  return why && !names.includes(why.replace(/\.md$/, "")) ? { source, why } : { source };
+}
 
 /** 一个项目这周的进度：这份周报的周末进度和上一份的 */
 export function progressOf(link: string, cur: Report, prev: Report | null): { now: number; before: number | null } | null {

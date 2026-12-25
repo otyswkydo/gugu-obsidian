@@ -456,6 +456,7 @@ async function renderTop3(el: HTMLElement, ctx: CardContext) {
     main.createSpan({ cls: "lh-rp-top-text", text: t.text });
     // 来源胶囊（周报行末 · [[来源]]）；老格式没写来源就不显示
     if (t.source) tooltip(main.createSpan({ cls: "ls-tag lh-rp-src", text: linkName(t.source) }), t.source);
+    if (t.why) main.createDiv({ cls: "lh-rp-top-why", text: t.why });
     if (t.done) return;
     const showDone = (on: string, where: string, undo: (() => Promise<void>) | null) => {
       const md = slashDate(on);
