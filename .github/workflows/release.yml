@@ -8,8 +8,8 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with: { node-version: 20 }
       - name: Build plugin
         working-directory: plugin
@@ -29,7 +29,7 @@ jobs:
             zm=$(unzip -p "$f" "*/.obsidian/plugins/gugu/manifest.json" | node -e "process.stdout.write(JSON.parse(require('fs').readFileSync(0,'utf8')).version)")
             test "$zm" = "$v" || { echo "$f 里的插件 manifest.json 是 $zm，tag 是 $v"; exit 1; }
           done
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           files: |
             release-assets/*.zip

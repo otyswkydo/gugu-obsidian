@@ -1,6 +1,6 @@
 {
   "name": "gugu",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "咕咕（Gugu）插件",
   "main": "main.js",
   "private": true,
