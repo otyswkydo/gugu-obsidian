@@ -1,4 +1,4 @@
-// 「复制 AI 指令」的指令文本（按钮在 ui/chatPromptButton.ts）：导入、第一个项目、开始弹窗的加深三步、新项目给用户复制一段指令，到 AI 桌面应用里打开库文件夹后粘贴发送。
+// 「复制 AI 指令」的指令文本（按钮在 ui/chatPromptButton.ts）：导入、第一个项目、开始弹窗的加深三步、新项目、聊经历给用户复制一段指令，到 AI 桌面应用里打开库文件夹后粘贴发送。
 // 不开终端：库在 iCloud 云盘时 macOS 不让「终端」读这个目录（EPERM），AI 应用里用选择文件夹窗口选库才有权限。
 // 指令只写真实信息（库路径、文件数、项目名），不放示例话术，免得用户没改就发出去。
 import { batchRoot } from "../import/batch";
@@ -31,3 +31,7 @@ export function projectPrompt(base: string, name: string, why: string): string {
     : "我想新建一个项目，先问我想做什么，再按新建项目帮我规划。";
   return `${head(base, "project")}\n${what}${ASK}`;
 }
+
+/** 细则在 project 技能「写经历」指向的 references/聊经历.md；草稿那句留着保底，技能没读到也不会直接写库 */
+export const experiencePrompt = (base: string) =>
+  `${head(base, "project")}\n我想聊一段经历，按这份技能的「写经历」做。有材料（简历、证书、总结、聊天截图等）我会发给你，或告诉你文件在哪。先给我看草稿，我同意后再写进文件。`;

@@ -320,13 +320,18 @@ export class HomeSide {
       if (where === last && old) return; // 正往这一项滑，不打断
       const from = Array.from(side.querySelectorAll<HTMLElement>(".lh-side-item[data-where]")).find((b) => b.dataset.where === last);
       if (!on || !from || from === on || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return old?.remove();
+      // 先量位置再插节点：挂进 DOM 后再读 offsetTop 会触发一次布局计算，把新建的 hl 定格在 translateY(0) 从顶部飞下来
+      const fromTop = from.offsetTop;
+      const toTop = on.offsetTop;
       const hl = old ?? side.createDiv({ cls: "lh-side-hl", attr: { "aria-hidden": "true" } });
       if (!old) {
-        hl.style.transform = `translateY(${from.offsetTop}px)`;
+        hl.style.transition = "none";
+        hl.style.transform = `translateY(${fromTop}px)`;
         void hl.offsetTop;
+        hl.style.transition = "";
         hl.addEventListener("transitionend", () => hl.remove());
       }
-      hl.style.transform = `translateY(${on.offsetTop}px)`;
+      hl.style.transform = `translateY(${toTop}px)`;
       window.setTimeout(() => { if (this.hlWhere === where) hl.remove(); }, 400); // 没播成动画也要拿掉
     });
   }

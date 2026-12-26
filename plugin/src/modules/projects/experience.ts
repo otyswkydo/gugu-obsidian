@@ -1,11 +1,11 @@
-// 工作台「经历」卡（ADR-0007：有经历才出现）：整理/33 经历/ 里 AI 写的经历画成按月的甘特图（和路线图共用 timelineUi.ts，参考 reui Gantt）：
+// 工作台「经历」卡（ADR-0007：电脑上一直在，没有经历时是空状态加「聊经历」；手机上有经历才出现）：整理/33 经历/ 里 AI 写的经历画成按月的甘特图（和路线图共用 timelineUi.ts，参考 reui Gantt）：
 //   没有左边名字栏，一段经历一根细条写标题（颜色按领域），按 时间 摆，时间重叠的才分上下层；打开时滚到最近那段。点卡片打开那一段的 md。写简历时从这里找。
-import { type App } from "obsidian";
-import { experienceHandoff } from "../../ai/handoff";
-import { vaultBase } from "../../desktopCommand";
+import { Platform, type App } from "obsidian";
+import { experiencePrompt } from "../../ai/chatPrompt";
 import { createVaultFileCache, isIndex } from "../../files";
 import { P } from "../../paths";
-import { openCopyPreview } from "../../ui/copyPreview";
+import { chatPromptButton, copyChatPrompt } from "../../ui/chatPromptButton";
+import { emptyState } from "../../ui/info";
 import { openPath } from "../../ui/open";
 import { timeline } from "./roadmap";
 import { drawTimeline, todayButton } from "./timelineUi";
@@ -24,13 +24,15 @@ export async function loadExperienceRows(app: App): Promise<ExperienceRow[]> {
 
 async function render(el: HTMLElement, ctx: CardContext) {
   const rows = await loadExperienceRows(ctx.app);
-  if (!rows.length) return; // 有经历才出现（ADR-0007）
-  ctx.badge(String(rows.length));
+  ctx.badge(rows.length ? String(rows.length) : "");
+  if (!rows.length) {
+    // 手机拿不到库路径，画不出「聊经历」：什么都不画，整张卡不出现（ADR-0007）
+    if (Platform.isDesktopApp) chatPromptButton(emptyState(el, "还没有经历"), ctx.app, experiencePrompt, "聊经历");
+    return;
+  }
   const t = drawTimeline(el, timeline([experienceTimeline(rows, ctx.today)], ctx.today), { name: "经历时间轴", open: (path) => openPath(ctx.app, path), scrollTo: "latest", names: false });
   todayButton(ctx, t.toToday);
-  ctx.action("clipboard-copy", "复制经历给 AI", (btn) => {
-    openCopyPreview(btn, { title: "复制给 AI", text: experienceHandoff(vaultBase(ctx.app)), alignEnd: true });
-  });
+  if (Platform.isDesktopApp) ctx.action("messages-square", "聊经历", (btn) => void copyChatPrompt(btn, ctx.app, experiencePrompt));
 }
 
 export const experience: HomeModule = {

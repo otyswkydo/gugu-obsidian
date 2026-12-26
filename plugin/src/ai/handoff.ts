@@ -11,8 +11,5 @@ export const projectHandoff = (path: string, title: string, vault?: string | nul
 export const writeExperienceHandoff = (path: string, title: string, vault?: string | null) =>
   `${at(vault)}给项目「${title}」写经历。读 ${path}、${logPath(path)}，照 ${P.experience}/索引.md 的格式写。`;
 
-export const experienceHandoff = (vault?: string | null) =>
-  `${at(vault)}我的经历在 ${P.experience}/。先读 索引.md，照里面的「读法」按我接下来要写的东西挑几条再打开。`;
-
 export const portraitHandoff = (vault?: string | null) =>
   `${at(vault)}先读 ${F.portrait} 和 ${F.preferences}，了解我是什么样的人、怎么跟我打交道，再听我说要做什么。`;
