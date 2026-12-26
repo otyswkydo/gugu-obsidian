@@ -264,7 +264,7 @@ export function startAttachments(plugin: Plugin, config: () => AttachConfig) {
 }
 
 /** 「整理现有附件」：先预览，确认后才改名 */
-export function tidyAttachments(app: App, cfg: AttachConfig) {
+export function tidyAttachments(app: App, cfg: AttachConfig, trigger?: HTMLElement) {
   const files = attachFiles(app);
   const refs = new Map<string, string>();
   for (const [note, targets] of Object.entries(app.metadataCache.resolvedLinks))
@@ -272,7 +272,7 @@ export function tidyAttachments(app: App, cfg: AttachConfig) {
   const all = tidyPlan(cfg, files.map((f) => f.path), (p) => refs.get(p) ?? null, (p) => new Date((app.vault.getAbstractFileByPath(p) as TFile).stat.ctime));
   const plan = withoutPairedTxt(all);
   const skipped = misnamed(cfg, files.map((f) => f.path)).length - plan.filter(([from]) => extOf(from) !== "txt").length;
-  new TidyModal(app, plan, skipped).open();
+  new TidyModal(app, plan, skipped).open(trigger);
 }
 
 // 改名会触发主页重画：弹窗留着等用户确认

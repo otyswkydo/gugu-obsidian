@@ -4,6 +4,7 @@ import { Notice, Platform } from "obsidian";
 import { infoTip } from "../../ui/info";
 import type { CardContext } from "../../cards";
 import { TransientModal } from "../../ui/modal";
+import { copyText, pasteText } from "../../ui/ownerWindow";
 import { APPLE_PASSWORD_URL, connectAppleCalendar, receiveCalendarPair, sendCalendarPair } from "./account";
 import { looksLikePairCode } from "./pair";
 
@@ -19,13 +20,13 @@ export interface ConnectOpts {
 const CONNECT_INFO = "账号只存在这台设备。连好后用连接码连其他设备";
 
 /** 连上之后把连接码复制好（只在电脑上：手机、iPad 到连接处点「粘贴连接码」就连上）；没复制成也不影响已连上 */
-export async function copyPairCode(app: CardContext["app"]) {
+export async function copyPairCode(app: CardContext["app"], near: HTMLElement) {
   if (!Platform.isDesktopApp) return;
   try {
-    await navigator.clipboard.writeText(await sendCalendarPair(app));
+    await copyText(near, await sendCalendarPair(app));
     new Notice("已复制连接码，10 分钟内有效", 8000);
   } catch {
-    // 剪贴板不可用：设置页「复制连接码」可以再试
+    new Notice("连接码没复制上，再点一次「复制连接码」");
   }
 }
 
@@ -79,7 +80,7 @@ export function calendarForm(el: HTMLElement, btns: HTMLElement, ctx: Pick<CardC
     };
     pasteBtn.onclick = async () => {
       let text = "";
-      try { text = await navigator.clipboard.readText(); } catch { /* 不让读剪贴板：用旁边的框手动粘贴 */ }
+      try { text = await pasteText(pasteBtn); } catch { /* 不让读剪贴板：用旁边的框手动粘贴 */ }
       if (!text.trim()) { pairInput.focus(); return fail("读不到剪贴板，请在输入框里手动粘贴"); }
       pairInput.value = text.trim();
       await redeem(text);
@@ -130,7 +131,7 @@ export function calendarForm(el: HTMLElement, btns: HTMLElement, ctx: Pick<CardC
           ctx.plugin.settings.writeAppleCal = write.checked;
           await ctx.plugin.saveSettings();
         }
-        await copyPairCode(ctx.app);
+        await copyPairCode(ctx.app, connect);
         o.onConnected(names);
       } catch (e) {
         fail((e as Error).message);

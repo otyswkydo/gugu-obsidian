@@ -365,8 +365,9 @@ export class HomeView extends ItemView {
       box.createEl("h2", { text: title });
       box.createEl("p", { text: body });
       box.createEl("p", { cls: "lh-meta", text: meta });
-      if (this.plugin.lock === "newer") updateButton(box, this.plugin);
       const again = box.createEl("button", { cls: "ls-btn-primary", text: "重新检查" });
+      this.paintUpdate = this.plugin.lock === "newer" ? (animate) => updateButton(box, this.plugin, again, animate) : null;
+      this.paintUpdate?.(false);
       again.onclick = async () => {
         const plugins = (this.app as unknown as { plugins: { disablePlugin(id: string): Promise<void>; enablePlugin(id: string): Promise<void> } }).plugins;
         await plugins.disablePlugin(this.plugin.manifest.id);
@@ -389,7 +390,8 @@ export class HomeView extends ItemView {
     this.side.mount(shell.createDiv({ cls: "lh-side" }));
     const root = (this.main = shell.createDiv({ cls: "lh-main" }));
     const topbar = Platform.isDesktopApp && !this.guide ? root.createDiv({ cls: "lh-topbar" }) : null;
-    if (topbar) updateButton(topbar, this.plugin);
+    this.paintUpdate = topbar && ((animate) => updateButton(topbar, this.plugin, topbar.firstChild, animate));
+    this.paintUpdate?.(false);
     this.phoneQueue.mount(topbar);
     if (topbar) this.statusOff = mountAiStatus(topbar, this.plugin.ai, (panel, log) => drawPanel(panel, { app: this.app } as CardContext, this.plugin.ai, log));
     if (this.guide) await this.guideHead(root);
@@ -675,9 +677,13 @@ export class HomeView extends ItemView {
   private sectionsEl: HTMLElement | null = null;
   private fitLater = debouncer(() => this.sectionsEl?.isConnected && fitFolds(this.sectionsEl, !this.contentEl.hasClass("is-narrow")));
 
+  /** 右上角「有更新」：换页、重画卡片都不重建顶栏，查到新版、更新、回退后靠它跟着变 */
+  private paintUpdate: ((animate: boolean) => void) | null = null;
+
   async renderAll() {
     this.dismissOverlays("redraw");
     applyCalendarStyle(this.contentEl.ownerDocument, this.plugin.settings.calendarStyle);
+    this.paintUpdate?.(true);
     if (this.page.startsWith("flow:")) return this.flowLater.run(0);
     void this.renderSide();
     await this.renderCards();

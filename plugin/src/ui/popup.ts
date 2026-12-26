@@ -91,6 +91,7 @@ export function popup(
   const trackExpanded = anchor.hasAttribute("aria-haspopup") || anchor.hasAttribute("aria-expanded");
   if (trackExpanded) anchor.setAttribute("aria-expanded", "true");
   let closed = false;
+  const win = el.ownerDocument.defaultView ?? window; // 触发按钮可能在独立窗口里：尺寸、滚动都看那个窗口
   let cleanupFocus: ((restore?: boolean) => void) | null = null;
   const untrack = trackOverlay(el.ownerDocument, () => close(false, true));
   const finishRemove = () => {
@@ -102,8 +103,8 @@ export function popup(
     closed = true;
     untrack();
     if (open?.el === el) open = null;
-    window.removeEventListener("resize", reposition);
-    window.removeEventListener("scroll", reposition, true);
+    win.removeEventListener("resize", reposition);
+    win.removeEventListener("scroll", reposition, true);
     resize?.disconnect();
     if (trackExpanded && anchor.isConnected) anchor.setAttribute("aria-expanded", "false");
     opts.onClose?.();
@@ -153,8 +154,8 @@ export function popup(
   } else {
     reposition();
     if (opts.alignEnd) {
-      window.addEventListener("resize", reposition);
-      window.addEventListener("scroll", reposition, true);
+      win.addEventListener("resize", reposition);
+      win.addEventListener("scroll", reposition, true);
       resize?.observe(anchor);
       if (anchor.parentElement) resize?.observe(anchor.parentElement);
     }
@@ -188,8 +189,9 @@ function applyOrigin(el: HTMLElement, anchor: DOMRect, left: number, top: number
 
 function place(el: HTMLElement, anchor: HTMLElement, side = false, alignEnd = false, point?: { x: number; y: number } | null) {
   const a = anchor.getBoundingClientRect();
-  const vw = document.documentElement.clientWidth;
-  const vh = usableBottom();
+  const doc = el.ownerDocument;
+  const vw = doc.documentElement.clientWidth;
+  const vh = usableBottom(doc);
   const w = el.offsetWidth;
   const h = el.offsetHeight;
   if (alignEnd) {

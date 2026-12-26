@@ -1,6 +1,7 @@
 import { Modal, setIcon, type App } from "obsidian";
 import { focusFirst, rememberTrigger, setupOverlayFocus } from "./focus";
 import { trackOverlay } from "./overlays";
+import { useWindowOf } from "./ownerWindow";
 import { closeNestedPopup } from "./popup";
 
 export class TransientModal extends Modal {
@@ -28,6 +29,10 @@ export class TransientModal extends Modal {
 
   /** trigger：触发按钮。点击时焦点不一定落在按钮上，能拿到按钮的入口应当显式传入，不传才退回 activeElement（AUD-58） */
   open(trigger?: HTMLElement | null) {
+    // 开在触发按钮所在的窗口（设置默认是独立窗口）；先把弹窗挪进那个窗口，下面的焦点锁定、Esc、重画跟踪才挂得对
+    useWindowOf(trigger);
+    const doc = trigger?.isConnected ? trigger.ownerDocument : typeof activeDocument === "undefined" ? null : activeDocument;
+    if (doc && this.containerEl && this.containerEl.ownerDocument !== doc) doc.adoptNode(this.containerEl);
     this.prevFocus = this.modalEl.ownerDocument.activeElement;
     this.opener = rememberTrigger(trigger ?? (this.modalEl.ownerDocument.activeElement as HTMLElement | null) ?? null);
     this.modalEl.addClass("ls-surface");

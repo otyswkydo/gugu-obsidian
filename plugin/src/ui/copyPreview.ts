@@ -1,6 +1,7 @@
 // 共用的「复制给 AI」预览浮层（原流程台卡片 cardCopy 抽出，外观保持不变）：
 // 弹出预览，看一眼再点「复制」。零业务依赖，供流程台、项目、经历、画像、主题与写经历通知共用。
 import { Notice } from "obsidian";
+import { copyText } from "./ownerWindow";
 import { isSheet, popup } from "./popup";
 
 export interface CopyPreviewOptions {
@@ -16,7 +17,7 @@ export function openCopyPreview(anchor: HTMLElement, opts: CopyPreviewOptions): 
     pop.createEl("pre", { cls: "lh-pf-prompt", text: opts.text, attr: { tabindex: "0" } });
     const act = pop.createDiv({ cls: "lh-pf-beat-act" });
     const copy = act.createEl("button", { cls: "ls-btn-primary", text: "复制", attr: { type: "button" } });
-    copy.onclick = () => void navigator.clipboard.writeText(opts.text).then(() => {
+    copy.onclick = () => void copyText(copy, opts.text).then(() => {
       new Notice(opts.notice ?? "已复制");
       close();
     }, (err) => new Notice("复制失败：" + (err as Error).message));

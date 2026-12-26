@@ -330,7 +330,7 @@ class StartWizard extends TransientModal {
       stepLead(el, t.done, "done");
       const { end } = stepRow(stepRows(el), saved.user, { meta: t.connected });
       stepButton(end, t.change, () => { this.changingAccount = true; void this.go("calendar"); }, "text");
-      if (Platform.isDesktopApp) stepButton(stepActions(el), t.pair, () => copyPairCode(this.app));
+      if (Platform.isDesktopApp) stepButton(stepActions(el), t.pair, () => copyPairCode(this.app, el));
       return;
     }
     const btns = stepActions(el);

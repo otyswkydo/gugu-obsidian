@@ -7,6 +7,7 @@ import { EFFORT_LABEL, ENGINES, effortsFor, loginCmd, type BuiltinId, type Engin
 import type { LoginState } from "../../ai/doctor";
 import { execCommand } from "../../desktopCommand";
 import { AI_LOGIN_OK_KEY } from "../../deviceState";
+import { copyText } from "../../ui/ownerWindow";
 import { tooltip } from "../../ui/tooltip";
 import { stepActions, stepButton, stepLead, stepMeta, stepRow, stepRows } from "../../ui/stepParts";
 import { WIZARD } from "./copy";
@@ -40,7 +41,7 @@ function command(parent: HTMLElement, cmd: string) {
   row.createEl("code", { text: cmd });
   const copy = row.createEl("button", { cls: "ls-btn-icon", attr: { type: "button", "aria-label": WIZARD.ai.copy } });
   setIcon(copy, "copy");
-  copy.onclick = () => void navigator.clipboard.writeText(cmd).then(() => new Notice(WIZARD.ai.copied));
+  copy.onclick = () => void copyText(copy, cmd).then(() => new Notice(WIZARD.ai.copied));
 }
 
 /** o.live：画面还在（弹窗没翻页、设置页没重画）；o.onStop：关掉时要停的计时器；o.setDone：这一步算不算做完 */

@@ -1,15 +1,24 @@
 // 一键更新的界面（ADR-0006）：更新弹窗、结果框、设置页「版本」、保留了你的版本的文件。
 import { Component, MarkdownRenderer, Notice, Platform, type SettingGroup } from "obsidian";
+import { enter, leave } from "../ui/leave";
 import { TransientModal } from "../ui/modal";
+import { pickFile } from "../ui/ownerWindow";
+import { logicalToday, shortDate } from "../day";
 import type { PluginHost } from "../host";
-import { AdapterIO, checkForUpdate, download, reloadPlugin, rollBack, runUpdate, type Host } from "./updater";
+import { AdapterIO, CheckError, checkForUpdate, download, reloadPlugin, rollBack, runUpdate, type Host, type UpdateState } from "./updater";
 import { adoptNew, conflictPath, lastBackup, markMergedByAi, pendingConflicts, readPackage, type BackupInfo, type Bytes } from "./core";
 import type { Available } from "./release";
+import { cmpVersion } from "./version";
 
 const host = (p: PluginHost): Host => ({ app: p.app, store: p.store, plugin: p, aiBusy: () => p.ai.busy });
 const langOf = (p: PluginHost) => p.vaultVersion?.lang ?? "zh";
 /** 库里记的版本；没有记录（v1 之前的开发库）就看插件 */
 const versionOf = (p: PluginHost) => p.vaultVersion?.version ?? p.manifest.version;
+/** 查到的新版；库已经是这一版或更新了（别的电脑更新后同步过来）就不算 */
+const availableOf = (p: PluginHost) => {
+  const a = p.settings.update.available;
+  return a && cmpVersion(a.version, versionOf(p)) > 0 ? a : null;
+};
 
 /** 更新弹窗：更新说明 → 确定后全自动；成功后记下版本、重载插件，重载后弹结果框 */
 class UpdateModal extends TransientModal {
@@ -25,12 +34,15 @@ class UpdateModal extends TransientModal {
     if ("remote" in this.src) {
       to = this.src.remote.version;
       this.setTitle(`更新到 ${to}`);
-      const notes = contentEl.createDiv({ cls: "lh-update-notes" });
-      const comp = new Component();
-      this.onClose = () => comp.unload();
-      for (const n of this.src.remote.notes) {
-        notes.createEl("h4", { text: n.version });
-        void MarkdownRenderer.render(this.app, n.body || "（这一版没有写更新说明）", notes.createDiv(), "", comp);
+      // 限流时从另一条路查到的没有更新说明：整块不画
+      if (this.src.remote.notes.length) {
+        const notes = contentEl.createDiv({ cls: "lh-update-notes" });
+        const comp = new Component();
+        this.onClose = () => comp.unload();
+        for (const n of this.src.remote.notes) {
+          notes.createEl("h4", { text: n.version });
+          void MarkdownRenderer.render(this.app, n.body || "（这一版没有写更新说明）", notes.createDiv(), "", comp);
+        }
       }
     } else {
       try {
@@ -58,6 +70,8 @@ class UpdateModal extends TransientModal {
         const r = await runUpdate(host(this.p), zip, to, (s) => status.setText(s));
         this.p.settings.update.justUpdated = r.version;
         this.p.settings.update.available = null;
+        // 本地包不一定是最新的：重载后再查一次，查成了才写「已是最新」
+        if (!("remote" in this.src)) this.p.settings.update.checked = "";
         await this.p.saveSettings();
         status.setText("重新加载插件…");
         this.busy = false;
@@ -153,18 +167,30 @@ export async function afterUpdate(p: PluginHost) {
 
 /** 每天查一次新版（电脑端，断网不提示）；查到了重画主页，右上角出现「有更新」 */
 export async function dailyCheck(p: PluginHost) {
+  const before = availableOf(p)?.version;
   if (await checkForUpdate(p.settings.update, versionOf(p), langOf(p), true)) {
+    lastFailure = null;
     await p.saveSettings();
-    if (p.settings.update.available) p.refreshHomes();
+    if (availableOf(p)?.version !== before) p.refreshHomes();
+    if (shown?.el.isConnected) shown.redraw(); // 回退、换包后重载马上会查一次，设置正开着就跟着变
   }
 }
 
-/** 主页右上角的「有更新」：有新版才出现 */
-export function updateButton(parent: HTMLElement, p: PluginHost) {
-  const a = p.settings.update.available;
-  if (!Platform.isDesktopApp || !a) return;
-  const b = parent.createEl("button", { cls: "ls-btn-text lh-update-btn", text: "有更新", attr: { "aria-label": `有更新：${a.version}` } });
+/** 主页右上角的「有更新」：有新版才出现，放在 parent 最前面。主页重画时再叫一次：版本变了就换，没有新版了就收掉 */
+export function updateButton(parent: HTMLElement, p: PluginHost, before: Node | null = parent.firstChild, animate = false) {
+  const a = Platform.isDesktopApp ? availableOf(p) : null;
+  const old = parent.querySelector<HTMLElement>(":scope > .lh-update-btn:not(.is-leaving)");
+  if (old && old.dataset.version === a?.version) return;
+  if (old && a) old.remove();
+  else if (old) {
+    old.addClass("is-leaving");
+    void leave(old).then(() => old.remove());
+  }
+  if (!a) return;
+  const b = parent.createEl("button", { cls: "ls-btn-text lh-update-btn", text: "有更新", attr: { "aria-label": `有更新：${a.version}`, "data-version": a.version } });
+  if (before?.parentNode === parent) parent.insertBefore(b, before);
   b.onclick = () => new UpdateModal(p, { remote: a }).open(b);
+  if (animate) enter(b);
 }
 
 /** 设置页「回退到」说明：新备份保留更新后用户改过的文件，旧备份没有哈希记录照旧提示 */
@@ -182,6 +208,19 @@ export function rollbackNotice(from: string, kept: string[]): string {
   return `已回退到 ${from}。保留了更新后改过的文件：${list}`;
 }
 
+/** 上一次手动检查没查成的原因：设置页重画、关掉再开也还写着，查成了才清 */
+let lastFailure: CheckError | null = null;
+/** 设置里画着的「版本」一组 */
+let shown: { el: HTMLElement; redraw: () => void } | null = null;
+
+/** 「当前版本」下面那句：今天查成过才写「已是最新」；之前查的、这次没查成的只写上次的结果 */
+export function checkedDesc(st: Pick<UpdateState, "checked">, available: string | null, failed: boolean, today: string): string {
+  if (available) return `有新版 ${available}。`;
+  if (!st.checked) return "每天自动检查一次。";
+  const day = shortDate(st.checked, today);
+  return failed || st.checked !== today ? `上次检查：${day}，当时没有新版。` : `${day} 检查过，已是最新。`;
+}
+
 /** 设置页「版本」 */
 export function versionSettings(g: SettingGroup, p: PluginHost, redraw: () => void) {
   const cur = p.manifest.version;
@@ -189,13 +228,19 @@ export function versionSettings(g: SettingGroup, p: PluginHost, redraw: () => vo
     g.addSetting((s) => s.setName(`当前版本 ${cur}`).setDesc("在电脑上更新。手机同步后重开 Obsidian 生效。"));
     return;
   }
+  shown = { el: g.listEl, redraw };
   const st = p.settings.update;
-  let status: HTMLElement;
+  const a = availableOf(p);
   g.addSetting((s) => {
-    s.setName(`当前版本 ${cur}`).setDesc(st.available ? `有新版 ${st.available.version}。` : st.checked ? `${st.checked} 检查过，已是最新。` : "每天自动检查一次。");
-    status = s.descEl.createDiv({ cls: "lh-set-status" });
-    if (st.available) {
-      const a = st.available;
+    s.setName(`当前版本 ${cur}`);
+    let status!: HTMLElement;
+    const paint = () => {
+      s.setDesc(checkedDesc(st, a?.version ?? null, !!lastFailure, logicalToday()));
+      status = s.descEl.createDiv({ cls: "lh-set-status", attr: { role: "status" } });
+      if (lastFailure && !a) status.setText(lastFailure.text(Date.now()));
+    };
+    paint();
+    if (a) {
       s.addButton((b) => b.setButtonText(`更新到 ${a.version}`).setCta().onClick(() => new UpdateModal(p, { remote: a }).open(b.buttonEl)));
     } else
       s.addButton((b) =>
@@ -204,11 +249,13 @@ export function versionSettings(g: SettingGroup, p: PluginHost, redraw: () => vo
           status.setText("检查中…");
           try {
             await checkForUpdate(st, versionOf(p), langOf(p), false);
+            lastFailure = null;
             await p.saveSettings();
             p.refreshHomes();
             redraw();
           } catch (e) {
-            status.setText((e as Error).message);
+            lastFailure = e instanceof CheckError ? e : new CheckError(`没查成：${(e as Error).message}`);
+            paint();
             b.setDisabled(false);
           }
         }),
@@ -217,16 +264,11 @@ export function versionSettings(g: SettingGroup, p: PluginHost, redraw: () => vo
   g.addSetting((s) =>
     s
       .setName("从本地包更新…")
-      .setDesc("连不上 GitHub 时，下载 gugu-vX-zh.zip 后选它。")
+      .setDesc("自动更新不成时，下载 gugu-vX-zh.zip 后选它。")
       .addButton((b) =>
-        b.setButtonText("选择文件").onClick(() => {
-          const input = createEl("input", { attr: { type: "file", accept: ".zip" } });
-          input.onchange = async () => {
-            const f = input.files?.[0];
-            if (f) new UpdateModal(p, { zip: new Uint8Array(await f.arrayBuffer()), name: f.name }).open(b.buttonEl);
-          };
-          input.click();
-        }),
+        b.setButtonText("选择文件").onClick(() =>
+          pickFile(b.buttonEl, ".zip", (f) =>
+            void f.arrayBuffer().then((d) => new UpdateModal(p, { zip: new Uint8Array(d), name: f.name }).open(b.buttonEl)))),
       ),
   );
   const io = new AdapterIO(p.app);

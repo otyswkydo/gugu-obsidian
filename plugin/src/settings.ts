@@ -1,3 +1,4 @@
+import { copyText } from "./ui/ownerWindow";
 import { tooltipScope } from "./ui/tooltip";
 import { PHONE_QUEUE_NOTE } from "./ai/requests";
 import { Notice, Platform, PluginSettingTab, SettingGroup, type App, type Setting } from "obsidian";
@@ -88,7 +89,7 @@ export class HomeSettings extends PluginSettingTab {
     if (saved && !this.changingAccount) {
       g.addSetting((s) => {
         s.setName(saved.user).setDesc("已连接");
-        if (Platform.isDesktopApp) s.addButton((b) => b.setButtonText("复制连接码").onClick(() => void copyPairCode(this.app)));
+        if (Platform.isDesktopApp) s.addButton((b) => b.setButtonText("复制连接码").onClick(() => void copyPairCode(this.app, b.buttonEl)));
         s.addButton((b) => b.setButtonText("更换账号").onClick(() => { this.changingAccount = true; this.display(); }));
       });
     } else {
@@ -250,12 +251,17 @@ export class HomeSettings extends PluginSettingTab {
     general.addSetting((s) => s.setName("收工说明").setDesc("贴给库外的 AI，干完活能带回来。").addButton((b) =>
       b.setButtonText("复制").onClick(() => {
         // then 里不能返回 b：Obsidian 组件自带 then()，Promise 会当成 thenable 无限展开，整个界面卡死
-        // 设置页可能开在单独的窗口里：用按钮所在窗口的剪贴板，主窗口这时没有焦点会写不进去
-        const nav = (b.buttonEl.ownerDocument.defaultView ?? window).navigator;
-        void nav.clipboard.writeText(wrapUpNote()).then(() => { b.setButtonText("已复制"); }, (e) => new Notice("复制失败：" + (e as Error).message));
+        void copyText(b.buttonEl, wrapUpNote()).then(() => { b.setButtonText("已复制"); }, (e) => new Notice("复制失败：" + (e as Error).message));
       })));
     if (Platform.isDesktopApp) this.trashSettings(general);
-    versionSettings(this.group("版本"), this.plugin, () => this.display());
+    this.versionGroup();
+  }
+
+  /** 版本：查完只重画这一组（它排在最后，删掉重加就在原位）。整页重画会跳回上面，看不到查到的结果 */
+  private versionGroup(old?: HTMLElement | null) {
+    old?.remove();
+    const g = this.group("版本");
+    versionSettings(g, this.plugin, () => this.versionGroup(g.listEl.parentElement));
   }
 
   /** 库废纸篓：和侧栏「废纸篓」同一套（attachment/trashUi.ts），这里画成一行 */
@@ -307,7 +313,7 @@ export class HomeSettings extends PluginSettingTab {
       s
         .setName("整理已有附件")
         .setDesc("先列出要改名的，确认了再改。")
-        .addButton((b) => b.setButtonText("预览").setDisabled(!st.attachManage).onClick(() => tidyAttachments(this.app, st))),
+        .addButton((b) => b.setButtonText("预览").setDisabled(!st.attachManage).onClick(() => tidyAttachments(this.app, st, b.buttonEl))),
     );
   }
 }
