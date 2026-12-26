@@ -31,6 +31,8 @@ export class ObsidianStore implements Store {
     const mine = this.recent.get(path);
     if (mine === undefined) return false;
     const now = await this.read(path).catch(() => null);
+    // 别处改过了：以后又改回和自己写的那版一字不差（勾上又取消勾选），也是别处改的，要重画
+    if (now !== mine && this.recent.get(path) === mine) this.recent.delete(path);
     return now === mine;
   }
 

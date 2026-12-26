@@ -113,7 +113,7 @@ async function works(el: HTMLElement, ctx: CardContext) {
       t.onclick = () => openFile(ctx.app, f);
       const hasKind = !!ctx.app.metadataCache.getFileCache(f)?.frontmatter?.["类型"];
       const next = NEXT[s];
-      if (hasKind) row.createSpan({ cls: next ? "lh-meta" : "lh-pill ls-tag", text: kindName(f) });
+      if (hasKind) row.createSpan({ cls: "lh-pill ls-tag", text: kindName(f) });
       if (!next) {
         row.addClass("lh-finished-row");
         stars(row, parseRating(ctx.app.metadataCache.getFileCache(f)?.frontmatter?.["评分"]), async (n) => {

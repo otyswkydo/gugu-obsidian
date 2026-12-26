@@ -96,7 +96,7 @@ function renderToday(el: HTMLElement, ctx: CardContext, st: RoutineState, slotTi
     row.dataset.order = String(order);
     if (project) projectTag(row, ctx, project);
   };
-  items.forEach((it, i) => add(it.name, it.done, i, it.done ? undefined : it.missed > 0 ? `漏做 ${it.missed} 次` : it.since ? `${it.since} 天前` : undefined, it.project));
+  items.forEach((it, i) => add(it.name, it.done, i, it.done ? undefined : it.missed > 0 ? `漏做 ${it.missed} 次` : it.since ? `上次 ${it.since} 天前` : undefined, it.project));
   notDue.forEach((r, i) => add(r.name, false, items.length + i, cadenceLabel(r), r.project));
   update();
 }

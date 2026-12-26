@@ -6,7 +6,7 @@ import { Notice } from "obsidian";
 import { dayTimes } from "../../ui/draftModal";
 import { isSheet, popup } from "../../ui/popup";
 import type { CalEvent } from "./caldav";
-import { eventRange, eventRangeChange, keepSpan, LOCK_TEXT, spansDays, type EventChange } from "./evedit";
+import { allDayOnly, eventRange, eventRangeChange, keepSpan, LOCK_TEXT, type EventChange } from "./evedit";
 import type { CalendarService } from "./service";
 import { cnDate, weekday, logicalToday } from "../../day";
 import { readTime, toHm } from "../../blocks";
@@ -166,7 +166,7 @@ export function eventPopup(anchor: HTMLElement, e: CalEvent, svc: CalendarServic
       onChange: () => times.days(),
     });
     const range = timeInputs(body.createDiv({ cls: "lh-ne-times" }), from, to);
-    const times = dayTimes({ wrap: range.wrap, from: range.start, to: range.end }, () => spansDays({ day: days.start, last: days.end, from: range.start.value, to: range.end.value }));
+    const times = dayTimes({ wrap: range.wrap, from: range.start, to: range.end }, () => allDayOnly(e, { day: days.start, last: days.end, from: range.start.value, to: range.end.value }));
     const cal = calendarField(body);
     void fillCalendars(cal, svc, e.calendar, calendarWarning(body), e.calendar);
     const save = async () => {
@@ -195,13 +195,12 @@ export function eventPopup(anchor: HTMLElement, e: CalEvent, svc: CalendarServic
       close();
     };
     const run = actions(save, (row) => {
-      const del = row.createEl("button", { cls: "ls-btn-text lh-ev-del", text: "删除…", attr: { type: "button" } });
+      const del = row.createEl("button", { cls: "ls-btn-text ls-btn-danger lh-ev-del", text: "删除…", attr: { type: "button" } });
       let confirmed = false;
       del.onclick = () => {
         if (!confirmed) {
           confirmed = true;
           del.setText("确认删除");
-          del.addClass("ls-btn-danger");
           return;
         }
         void run(async () => {

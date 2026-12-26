@@ -8,6 +8,7 @@ import { withinHoldSlop } from "../../ui/touchHold";
 import { plainText } from "../../today";
 import { diffDays, isoWeek, weekDays } from "../../day";
 import { coversDay, eventDays, isMultiDay } from "./span";
+import { domainColors, PALETTE } from "../../domains";
 
 export { plainText };
 
@@ -65,6 +66,11 @@ export function routineDotsOn(routines: Routine[], records: Map<string, Rec>, da
   });
 }
 
+/** 周视图一格只有这么宽：同一时刻 3 个以上只露 1 个（先露没做的），其余收进「+N」，不然会盖到隔壁那天 */
+export function foldDots<T extends { done: boolean }>(dots: T[]): { shown: T[]; more: number } {
+  return dots.length < 3 ? { shown: dots, more: 0 } : { shown: [dots.find((x) => !x.done) ?? dots[0]], more: dots.length - 1 };
+}
+
 /** 今天页日程里的例行行：写了几点的习惯和提醒，和日历时间轴画的同一批 */
 export const routineRowsToday = (dots: RoutineDot[]) =>
   dots.map((d) => ({ time: d.time, title: withIcon(d), name: d.name, done: d.done, habit: d.habit }));
@@ -76,16 +82,17 @@ export function monthReminders(routines: Routine[], records: Map<string, Rec>, d
     .map((r) => ({ time: r.time ?? "", title: r.name, done: done(r), ...(r.weekdays && day < today && !done(r) ? { skipped: true as const } : {}) }));
 }
 
-/** 月视图窄屏每格圆点取色：按优先级（rank 越小越优先）先取不同颜色，不够 max 个再按同样顺序补重复色。 */
-export function monthDots(entries: readonly { color: string; rank: number }[], max = 3): string[] {
+/** 月视图窄屏每格圆点取色：按优先级（rank 越小越优先）先取不同颜色，不够 max 个再按同样顺序补重复色。
+ *  same 把颜色换成比较用的：两件事算不算同色，两种样式不一样 */
+export function monthDots(entries: readonly { color: string; rank: number }[], max = 3, same: (color: string) => string = (c) => c): string[] {
   if (!entries.length || max <= 0) return [];
   const sorted = [...entries].sort((a, b) => a.rank - b.rank);
   const picked: string[] = [];
   const rest: string[] = [];
   const seen = new Set<string>();
   for (const { color } of sorted) {
-    if (!seen.has(color)) {
-      seen.add(color);
+    if (!seen.has(same(color))) {
+      seen.add(same(color));
       picked.push(color);
       if (picked.length === max) return picked;
     } else {
@@ -99,12 +106,49 @@ export function monthDots(entries: readonly { color: string; rank: number }[], m
   return picked;
 }
 
-/** 一件事的颜色（日、周、月、待排、全天条都用它）：项目、待办、例行用 --lh-c-* 变量；
+/** 样式「淡色」里一件事的颜色：项目、待办、例行用 --lh-c-* 变量；
  *  苹果日历自己的颜色常常很鲜艳，往灰里压一压，和低饱和的分类色放在一起不跳 */
 export const evColor = (color?: string) =>
   !color || color === "default" ? "var(--ls-cat-slate)"
     : /^#[0-9a-f]{6}$/i.test(color) ? `color-mix(in oklab, ${color} 60%, var(--ls-cat-slate))`
       : `var(--lh-c-${color}, var(--ls-cat-slate))`;
+
+/** 8 个颜色名各自的色相（OKLCH，度）。只用来归类，不是画出来的颜色：换色卡（styles/palette.css）时别动，动了日历会换格 */
+const HUES: Record<string, number> = { pink: 5, red: 33, orange: 63, yellow: 98, green: 147, cyan: 200, blue: 255, purple: 312 };
+/** 彩度低于这个算黑白灰，归没分类（系统灰 .007、石板灰 .031；最淡的彩色如棕褐 .064） */
+const GRAY = 0.04;
+
+/** 苹果日历的任意颜色归到色相最近的一格。只看它自己的颜色：同一个颜色永远同一格，增删别的日历不影响它，两个日历相近时同色 */
+function nearestColor(hex: string): string {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  const x = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s;
+  const y = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+  if (Math.hypot(x, y) < GRAY) return "none";
+  const hue = (Math.atan2(y, x) * 180) / Math.PI;
+  const away = (h: number) => Math.abs(((hue - h + 540) % 360) - 180);
+  return Object.keys(HUES).reduce((best, name) => (away(HUES[name]) < away(HUES[best]) ? name : best));
+}
+
+/** 样式「色块」里一件事用色卡的哪一格：8 个颜色名、todo、none。
+ *  苹果日历按它自己的颜色归格，项目按颜色名（写领域名的按那个领域的颜色）；习惯、提醒和没颜色的是 none */
+export function evCell(color?: string): string {
+  if (!color) return "none";
+  if (/^#[0-9a-f]{6}$/i.test(color)) return nearestColor(color);
+  const name = domainColors.get(color) ?? color;
+  return name === "todo" || PALETTE.includes(name) ? name : "none";
+}
+
+/** 给一件事上色（日、周、月、待排、全天条、浮层都用它）：两种样式要的都写上，用哪个由样式表定，切样式不用重画 */
+export function paintEv(el: HTMLElement, color?: string) {
+  el.style.setProperty("--ev", evColor(color));
+  el.setAttribute("data-ev", evCell(color));
+}
 
 export interface TodayRow {
   /** 排序用的开始时间 HH:MM */
@@ -172,7 +216,7 @@ export function initialRange(minute: number): [number, number] {
 
 /** 画出来至少这么多分钟高（20px）：10 分钟的块也放得下一行勾和标题（AUD-61） */
 const MIN_VISIBLE = 25;
-function visibleSpan(start: number, end: number): Span {
+export function visibleSpan(start: number, end: number): Span {
   const top = Math.min(clampMinute(start), DAY_END - MIN_VISIBLE);
   return [top, Math.max(top + MIN_VISIBLE, clampMinute(end))];
 }
@@ -208,38 +252,6 @@ export function hiddenBlocks<T extends Timed>(blocks: T[], top: number, bottom: 
     }
   }
   return { above, below };
-}
-
-/** 日视图：每组互相重叠的块共享列数。周视图：后开始的覆盖在右侧。 */
-export function layoutBlocks<T extends Timed>(blocks: T[], week: boolean) {
-  const out = new Map<T, { left: number; width: number; layer: number }>();
-  const sorted = blocks.map((block) => ({ block, span: visibleSpan(block.start, block.end) }))
-    .sort((a, b) => a.span[0] - b.span[0] || a.span[1] - b.span[1]);
-  const columns: number[] = [];
-  const group: { block: T; col: number }[] = [];
-  let groupEnd = 0;
-  const flush = () => {
-    for (const { block, col } of group) {
-      if (week) {
-        const left = Math.min(col, 2) * 40;
-        out.set(block, { left, width: 100 - left, layer: col });
-      } else {
-        const width = 100 / columns.length;
-        out.set(block, { left: col * width, width, layer: 0 });
-      }
-    }
-    group.length = columns.length = 0;
-  };
-  for (const { block, span: [start, end] } of sorted) {
-    if (start >= groupEnd) flush();
-    let col = columns.findIndex((until) => until <= start);
-    if (col === -1) col = columns.length;
-    columns[col] = end;
-    group.push({ block, col });
-    groupEnd = Math.max(groupEnd, end);
-  }
-  flush();
-  return out;
 }
 
 /** 工具栏大标题：三种视图统一「YYYY年 M月」，跨月的周用周四所在的月 */

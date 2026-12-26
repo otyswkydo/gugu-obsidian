@@ -416,7 +416,7 @@ export class AskModal extends TransientModal {
   }
 
   private drawQuestionFooter(el: HTMLElement, q: Question, field: QuestionField) {
-    // 底部三栏：左边上一题（图标），中间跳过，右边说明 + 下一题
+    // 底部：左边上一题（图标），中间没法往下时的提示，右边「跳过这题」「下一题」（顺序在 styles/shell.css）
     const foot = el.createDiv({ cls: "lh-ask-foot" });
     this.prevButton(foot.createSpan({ cls: "lh-ask-foot-l" }), q);
     const mid = foot.createSpan({ cls: "lh-ask-foot-c" });

@@ -33,7 +33,8 @@ export function renderModuleControls(
   const order = [...status, ...sections.filter((id) => !PINNED_SECTIONS.includes(id))];
   const onPage = (id: string) => (page === "today" && id in STATUS_LABELS) || COLUMNS.some((c) => c.id === id && c.page === page);
   const addables = () => settings.removedModules.filter((id) => onPage(id) && !order.includes(id));
-  if (!order.length && !addables().length) return;
+  // 只有一张卡的页（日历）：没有别的可调，收起过的才留着入口加回来
+  if (order.length < 2 && !addables().length) return;
   const foot = root.createDiv({ cls: "lh-add-modules" });
   const btn = foot.createEl("button", { cls: "ls-btn-text", attr: { type: "button", "aria-haspopup": "dialog" } });
   setIcon(btn.createSpan({ cls: "lh-btn-icon" }), "layout-list");

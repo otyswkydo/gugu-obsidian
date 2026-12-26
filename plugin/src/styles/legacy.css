@@ -263,12 +263,23 @@
 .lh-ai-status.is-fail { color: var(--ls-red-fg); background: var(--ls-red-bg) !important; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ls-red) 28%, transparent) !important; }
 .lh-ai-status.is-fail .lh-ai-status-dot { background: var(--ls-red); }
 .lh-ai-pop {
-  position: fixed; inset: auto; margin: 0; overflow: auto; max-block-size: calc(100dvh - 16px);
+  position: fixed; inset: auto; margin: 0; display: flex; flex-direction: column; overflow: hidden; max-block-size: calc(100dvh - 16px);
   padding: 16px; border: 1px solid var(--ls-ring-strong); border-radius: var(--ls-radius-l);
   background: var(--ls-glass); -webkit-backdrop-filter: var(--ls-glass-fx); backdrop-filter: var(--ls-glass-fx);
   box-shadow: var(--ls-shadow-pop); width: min(360px, calc(100vw - 16px)); max-inline-size: none;
 }
-.lh-ai-pop .lh-ai-panel { margin: 0; border: none; padding: 0; background: none; box-shadow: none; }
+/* 滚动的是里面这层，伸到浮层边上：焦点框不被裁，渐隐贴着底边 */
+.lh-ai-pop .lh-ai-panel { margin: -12px -16px; border: none; padding: 12px 16px; border-radius: 0; background: none; box-shadow: none; min-height: 0; overflow-y: auto; }
+/* 内容比浮层长时底边渐隐，滑到底就收掉（跟着滚动位置走；放得下时没有滚动，也就没有渐隐） */
+@property --ls-pop-fade { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@supports (animation-timeline: scroll()) {
+  .lh-ai-pop .lh-ai-panel {
+    -webkit-mask-image: linear-gradient(180deg, black calc(100% - var(--ls-pop-fade)), transparent);
+    mask-image: linear-gradient(180deg, black calc(100% - var(--ls-pop-fade)), transparent);
+    animation: ls-pop-fade linear both; animation-timeline: scroll(self);
+  }
+}
+@keyframes ls-pop-fade { 0%, 90% { --ls-pop-fade: 28px; } 100% { --ls-pop-fade: 0px; } }
 .lh-ai-guard {
   display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: var(--ls-radius-m);
   background: var(--ls-accent-bg); border: 1px solid color-mix(in srgb, var(--ls-accent) 30%, var(--ls-ring));
@@ -379,6 +390,7 @@
 .lh-pi .lh-pi-place { flex: none; align-self: center; }
 .lh-ghost { opacity: .96; box-shadow: var(--ls-shadow-pop); border-radius: var(--ls-radius-m); transform-origin: top left; }
 .lh-ghost.lh-pi { border-radius: var(--ls-radius-m); }
+.lh-timed-ghost.lh-timed-ghost { padding-right: 6px; padding-bottom: 2px; } /* 影子不在格子里，按宽度算的边距不管用 */
 .lh-timed-ghost { box-sizing: border-box; transform-origin: center; border-radius: var(--ls-radius-m); box-shadow: var(--ls-shadow-pop); font-size: var(--ls-fs-1); }
 .lh-timed-ghost .ls-check { flex: none; width: 16px; height: 16px; min-width: 16px; min-height: 16px; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--ls-radius-pill); border: 1.5px solid var(--ls-ring-hover); background: transparent; color: var(--ls-primary-ink); }
 .lh-timed-ghost .ls-check[data-state="checked"] { background: var(--ls-go); border-color: var(--ls-go); }
@@ -400,11 +412,31 @@
 .lh-tl-cols { display: grid; grid-template-columns: repeat(var(--days), minmax(0, 1fr)); }
 .lh-tl-col { position: relative; isolation: isolate; min-width: 0; --routine-lane: 0px; border-left: 1px solid var(--ls-ring); cursor: copy; background-image: repeating-linear-gradient(to bottom, var(--ls-ring) 0 1px, transparent 1px var(--hour-height)); }
 .lh-tl-col.has-routines > .is-beside-routine { --routine-lane: min(28%, 94px); }
-.lh-tl-col > :is(.lh-blk, .lh-busy) {
-  box-sizing: border-box; min-width: 0;
-  left: calc((100% - var(--routine-lane)) * var(--block-start, 0) + 2px);
-  right: calc(var(--routine-lane) + (100% - var(--routine-lane)) * var(--block-end, 0) + 2px);
+/* 重叠怎么排见 overlap.ts：--from、--to 是左右边占几分之几，--depth 是往里缩几层，--text 是名字写到哪，--below 是被盖住的下半截 */
+.lh-tl-col > :is(.lh-blk, .lh-busy, .lh-tl-fold) {
+  --edge: 2px; --nest: 10px; --words-end: 6px;
+  --room: (100% - var(--routine-lane) - var(--depth, 0) * var(--nest));
+  box-sizing: border-box; min-width: 0; z-index: var(--layer, 2);
+  left: calc(var(--room) * var(--from, 0) + var(--depth, 0) * var(--nest) + var(--edge));
+  right: calc(var(--routine-lane) + var(--room) * (1 - var(--to, 1)) + var(--edge));
 }
+.lh-tl-col > :is(.lh-blk, .lh-busy) { padding-right: calc(var(--room) * (var(--to, 1) - var(--text, 1)) + var(--words-end)); padding-bottom: var(--below, 0px); }
+/* 正在拉长、长按的那块拿到最上面。只有焦点的不拿：关掉浮层后焦点回到它，会盖住叠在上面的 */
+.lh-tl-col > :is(.lh-blk, .lh-busy):is(.is-resizing, .is-touch-held) { z-index: 60; }
+.lh-tl-col > :is(.lh-blk, .lh-busy):focus-visible { outline: 2px solid var(--ls-mark); outline-offset: -2px; }
+/* 名字贴顶，时间在下面；两样放不下时，时间折到看不见的下一栏去 */
+.lh-tl-text { display: flex; flex-flow: column wrap; align-content: flex-start; gap: 0 100vw; width: 100%; min-width: 0; max-height: 100%; }
+.lh-tl-text > * { width: 100%; }
+:is(.lh-blk-title, .lh-busy-text) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines, 1); overflow: hidden; white-space: normal; overflow-wrap: anywhere; }
+:is(.lh-blk-time, .lh-busy-time) { display: flex; flex-wrap: wrap; height: 1.25em; overflow: hidden; }
+:is(.lh-blk-time, .lh-busy-time)::before { content: ""; width: .1px; height: 1.25em; } /* 连开始都放不下时也整个折下去，不切半个数字 */
+.is-compact > .lh-tl-text { flex-flow: row wrap; gap: 100px 8px; }
+.is-compact > .lh-tl-text > * { width: auto; max-width: 100%; }
+.is-compact :is(.lh-blk-title, .lh-busy-text) { display: block; white-space: nowrap; text-overflow: ellipsis; }
+/* 跨天的一段有一整天高：名字跟着滚，停在看得见的地方 */
+.lh-tl-col > .is-long { overflow: clip; }
+.is-long > .lh-tl-text { position: sticky; top: calc(var(--tl-head, 0px) + var(--tl-hint, 0px) + 4px); }
+.lh-tl-hint.is-up:not([hidden]) + .lh-tl-scroll { --tl-hint: 34px; } /* 「N 件更早」浮在表头下面，让开它 */
 .lh-tl-hint span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lh-tl-hint svg { width: 12px; height: 12px; }
 .lh-dot-line, .lh-tl-now { position: absolute; left: 0; right: 0; height: 1px; pointer-events: none; }
@@ -414,16 +446,14 @@
 .lh-dot.is-done { color: var(--ls-ink-2); text-decoration: line-through; }
 .lh-dot-mark { position: absolute; right: 2px; transform: translateY(-50%); width: 5px; height: 5px; border-radius: 50%; background: var(--ls-ink-2); pointer-events: none; }
 .lh-cal-preview { position: absolute; inset-inline: 2px; z-index: 2; box-sizing: border-box; padding-inline: 6px; border: 1.5px dashed var(--ls-mark); border-radius: var(--ls-radius-s); background: var(--ls-sunk-soft); color: var(--ls-ink); font-size: var(--ls-fs-1); pointer-events: none; }
-.lh-planner.is-week :is(.lh-blk-title, .lh-busy-title) { white-space: nowrap; }
-.lh-busy { position: absolute; left: 2px; right: 2px; display: flex; flex-direction: column; justify-content: center; gap: 2px; border-radius: var(--ls-radius-m); padding: 4px 10px; overflow: hidden; font-size: var(--ls-fs-1); line-height: 1.3; color: var(--ls-ink); cursor: pointer; }
+.lh-busy { position: absolute; display: flex; flex-direction: column; border-radius: var(--ls-radius-m); padding: 4px 10px; overflow: hidden; font-size: var(--ls-fs-1); line-height: 1.3; color: var(--ls-ink); cursor: pointer; }
 .lh-busy.is-editable { cursor: grab; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.lh-busy-title { display: flex; align-items: center; gap: 6px; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lh-busy-title { display: flex; align-items: flex-start; gap: 6px; min-width: 0; font-weight: 600; }
 .lh-busy-meta { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--ls-fs-0); line-height: 1.25; color: var(--ls-ink-2); font-variant-numeric: tabular-nums; }
-.lh-busy-time { flex: none; font-size: var(--ls-fs-0); color: var(--ls-ink-2); white-space: nowrap; }
-.lh-busy.is-compact { flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; padding: 0 10px; }
-.lh-busy.is-compact .lh-busy-title { flex: 1; min-width: 0; }
-.lh-busy.is-compact .lh-busy-meta { flex: none; }
-.lh-blk { position: absolute; left: 4px; right: 4px; z-index: 2; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 4px 10px 4px 18px; border-radius: var(--ls-radius-m); overflow: hidden; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; font-size: var(--ls-fs-1); line-height: 1.3; }
+.lh-busy-time { flex: 0 1 auto; min-width: 0; font-size: var(--ls-fs-0); color: var(--ls-ink-2); white-space: nowrap; }
+.lh-busy.is-compact { padding-block: 2px 0; }
+.lh-busy.is-compact .lh-busy-title { flex: 1 0 auto; }
+.lh-blk { position: absolute; display: flex; flex-direction: column; padding: 4px 10px 4px 18px; border-radius: var(--ls-radius-m); overflow: hidden; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; font-size: var(--ls-fs-1); line-height: 1.3; }
 .lh-blk::before { content: ""; position: absolute; left: 7px; top: 8px; bottom: 8px; width: 3px; border-radius: var(--ls-radius-pill); background: var(--ls-ink); }
 /* 竖条颜色从 --ev 来；拖动影子挂在 body 上，也走这几条 */
 .lh-busy::before { content: ""; position: absolute; left: 7px; top: 8px; bottom: 8px; width: 3px; border-radius: var(--ls-radius-pill); }
@@ -432,17 +462,16 @@
 :is(.lh-pi, .lh-blk, .lh-busy)::before { background: var(--ev, var(--ls-cat-slate)); }
 .lh-timed-ghost { border: 1px solid color-mix(in oklab, var(--ev, var(--ls-cat-slate)) 34%, transparent); }
 .lh-blk.is-rolled { opacity: .78; border-style: dashed; }
-.lh-blk-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.lh-blk-title { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-decoration: none; font-weight: 600; }
+.lh-blk-top { display: flex; align-items: flex-start; gap: 6px; min-width: 0; }
+.lh-blk-title { flex: 1; min-width: 0; text-decoration: none; font-weight: 600; }
 .lh-blk.is-done .lh-blk-title { color: var(--ls-ink-2); text-decoration: line-through; text-decoration-color: currentColor; }
 .lh-blk-meta { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: var(--ls-fs-0); line-height: 1.25; color: var(--ls-ink-2); font-variant-numeric: tabular-nums; }
-.lh-blk-time { flex: none; white-space: nowrap; }
+.lh-blk-time { flex: 0 1 auto; min-width: 0; white-space: nowrap; }
 .lh-blk-src, .lh-busy-src { margin-inline-start: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ls-ink-2); }
 .lh-blk-roll { flex: none; color: var(--ls-accent-fg); font-weight: 600; }
-.lh-blk.is-compact { flex-direction: row; align-items: center; justify-content: space-between; gap: 8px; padding: 0 10px 0 18px; }
+.lh-blk.is-compact { padding-block: 2px 0; }
 .lh-blk.is-compact::before { top: 4px; bottom: 4px; }
-.lh-blk.is-compact .lh-blk-top { flex: 1; min-width: 0; align-items: center; }
-.lh-blk.is-compact .lh-blk-meta { flex: none; }
+.lh-blk.is-compact .lh-blk-top { flex: 1 0 auto; }
 .lh-blk.is-compact :is(.lh-blk-roll, .lh-blk-size) { display: none; }
 .lh-blk.is-compact .lh-blk-src, .lh-busy.is-compact .lh-busy-src { margin-inline-start: 0; max-width: 96px; }
 .lh-blk-resize { position: absolute; left: 0; right: 0; bottom: 0; height: min(8px, 40%); cursor: ns-resize; }

@@ -79,8 +79,9 @@ export function searchableText(raw: string, kind: SearchKind): string {
   }
   const end = start + 200000;
   const body = text.slice(start, (text.codePointAt(end - 1) ?? 0) > 0xffff ? end - 1 : end);
-  // 笔记里的嵌入、链接和标题记号不是人写的字：片段里不露 ![[…]]、[[…|…]]、# 这些
-  return kind === "note" ? body.replace(/!\[\[[^\]\n]*\]\]/gu, "").replace(/\[\[([^\]|\n]*)\|([^\]\n]*)\]\]/gu, "$2").replace(/\[\[([^\]\n]*)\]\]/gu, "$1").replace(/^#{1,6}[ \t]+/gmu, "") : body;
+  // 笔记里的嵌入、链接、标题、加粗、删除线、行内代码的记号不是人写的字：片段里不露 ![[…]]、[[…|…]]、#、**、~~、` 这些
+  return kind === "note" ? body.replace(/!\[\[[^\]\n]*\]\]/gu, "").replace(/\[\[([^\]|\n]*)\|([^\]\n]*)\]\]/gu, "$2").replace(/\[\[([^\]\n]*)\]\]/gu, "$1").replace(/^#{1,6}[ \t]+/gmu, "")
+    .replace(/(?<!`)`([^`\n]+)`(?!`)/gu, "$1").replace(/(\*\*|~~)(?=\S)([^\n]*?\S)\1/gu, "$2") : body;
 }
 
 export function sourceLabel(path: string): string {

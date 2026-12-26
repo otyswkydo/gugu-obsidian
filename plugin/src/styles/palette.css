@@ -1,0 +1,50 @@
+/* 日历色卡（日历样式「色块」用）：每件事铺的颜色，全部色值只写在这里。换色卡只改下面 body 和 body.theme-dark 两段的色值。
+   现行：雷东。取自 MetBrewer 的 Redon 色板（奥迪隆·雷东《潘多拉》1914，大都会艺术博物馆；github.com/BlakeRMills/MetBrewer，
+   CC0，不要求署名），缺的格子和深色一套是照着补的。「没做的例行」用全站的灰，不属于色卡。
+   10 格：8 个颜色名（同 src/domains.ts 的 PALETTE）+ todo 待办 + none 没分类（习惯、提醒、黑白灰的日历）；
+   skip 是没做的例行。浅色、深色各一套，每格 6 个值：
+     bg 底  bd 描边  fg 名字  fg2 时间和来源  roll「顺延」两个字  tint 大小标签的底和只读斜纹（平时同 fg；字和底不够拉开的格子用反过来的黑白）
+   勾选圈、顺延的虚线从 fg 算（文件最后几行），不用另配。
+   哪件事归哪一格看 src/modules/calendar/layout.ts 的 evCell，只认颜色名，和这里的色值无关。
+   改完跑 npx vitest run test/calendar/palette.test.ts：每格的字和底不到 4.5:1 会报出是哪一格。 */
+body {
+  --ls-ev-blue-bg:#1e395f; --ls-ev-blue-bd:#192e4b; --ls-ev-blue-fg:#ffffff; --ls-ev-blue-fg2:#d7dbe2; --ls-ev-blue-roll:#ffe6d5; --ls-ev-blue-tint:#ffffff;
+  --ls-ev-green-bg:#1e5a46; --ls-ev-green-bd:#194738; --ls-ev-green-fg:#ffffff; --ls-ev-green-fg2:#d7e1de; --ls-ev-green-roll:#ffe6d5; --ls-ev-green-tint:#ffffff;
+  --ls-ev-pink-bg:#d48f90; --ls-ev-pink-bd:#a57373; --ls-ev-pink-fg:#281f1e; --ls-ev-pink-fg2:#3e2e2d; --ls-ev-pink-roll:#281f1e; --ls-ev-pink-tint:#ffffff;
+  --ls-ev-orange-bg:#df8d71; --ls-ev-orange-bd:#ad715c; --ls-ev-orange-fg:#291f1b; --ls-ev-orange-fg2:#402e26; --ls-ev-orange-roll:#291f1b; --ls-ev-orange-tint:#ffffff;
+  --ls-ev-yellow-bg:#d8b847; --ls-ev-yellow-bd:#a8903e; --ls-ev-yellow-fg:#282416; --ls-ev-yellow-fg2:#473f21; --ls-ev-yellow-roll:#6b1e10; --ls-ev-yellow-tint:#282416;
+  --ls-ev-purple-bg:#cab0c9; --ls-ev-purple-bd:#9d8a9c; --ls-ev-purple-fg:#262325; --ls-ev-purple-fg2:#433d42; --ls-ev-purple-roll:#6b1e10; --ls-ev-purple-tint:#262325;
+  --ls-ev-cyan-bg:#5b859e; --ls-ev-cyan-bd:#4e6c7d; --ls-ev-cyan-fg:#111110; --ls-ev-cyan-fg2:#0b0b0a; --ls-ev-cyan-roll:#111110; --ls-ev-cyan-tint:#ffffff;
+  --ls-ev-red-bg:#732f30; --ls-ev-red-bd:#5a2627; --ls-ev-red-fg:#ffffff; --ls-ev-red-fg2:#e6dada; --ls-ev-red-roll:#ffe6d5; --ls-ev-red-tint:#ffffff;
+  --ls-ev-todo-bg:#c4d6e0; --ls-ev-todo-bd:#99a6ac; --ls-ev-todo-fg:#262828; --ls-ev-todo-fg2:#424648; --ls-ev-todo-roll:#6b1e10; --ls-ev-todo-tint:#262828;
+  --ls-ev-none-bg:#f7f5f0; --ls-ev-none-bd:#b7b5b0; --ls-ev-none-fg:#2c2b2a; --ls-ev-none-fg2:#4f4f4c; --ls-ev-none-roll:#6b1e10; --ls-ev-none-tint:#2c2b2a;
+  --ls-ev-skip-bg:#f3f2ee; --ls-ev-skip-bd:#9c9a93; --ls-ev-skip-fg:#52514c; --ls-ev-skip-fg2:#575651;
+}
+body.theme-dark {
+  --ls-ev-blue-bg:#24436e; --ls-ev-blue-bd:#667b9a; --ls-ev-blue-fg:#edeeee; --ls-ev-blue-fg2:#d8dde5; --ls-ev-blue-roll:#ffe6d5; --ls-ev-blue-tint:#edeeee;
+  --ls-ev-green-bg:#256650; --ls-ev-green-bd:#669485; --ls-ev-green-fg:#edf0ec; --ls-ev-green-fg2:#d8e3e0; --ls-ev-green-roll:#ffe6d5; --ls-ev-green-tint:#000000;
+  --ls-ev-pink-bg:#d6aeb1; --ls-ev-pink-bd:#a08385; --ls-ev-pink-fg:#282322; --ls-ev-pink-fg2:#463c3c; --ls-ev-pink-roll:#6b1e10; --ls-ev-pink-tint:#282322;
+  --ls-ev-orange-bg:#c48654; --ls-ev-orange-bd:#936742; --ls-ev-orange-fg:#261e17; --ls-ev-orange-fg2:#2f251c; --ls-ev-orange-roll:#261e17; --ls-ev-orange-tint:#ffffff;
+  --ls-ev-yellow-bg:#d4bb5e; --ls-ev-yellow-bd:#9f8d4a; --ls-ev-yellow-fg:#282518; --ls-ev-yellow-fg2:#463f27; --ls-ev-yellow-roll:#6b1e10; --ls-ev-yellow-tint:#282518;
+  --ls-ev-purple-bg:#a37d9e; --ls-ev-purple-bd:#7c6078; --ls-ev-purple-fg:#111110; --ls-ev-purple-fg2:#1d1a1b; --ls-ev-purple-roll:#111110; --ls-ev-purple-tint:#ffffff;
+  --ls-ev-cyan-bg:#456b80; --ls-ev-cyan-bd:#7d97a6; --ls-ev-cyan-fg:#eff0ef; --ls-ev-cyan-fg2:#e9edf0; --ls-ev-cyan-roll:#ffe6d5; --ls-ev-cyan-tint:#000000;
+  --ls-ev-red-bg:#873b3c; --ls-ev-red-bd:#ab7677; --ls-ev-red-fg:#f3eeeb; --ls-ev-red-fg2:#e9dcdc; --ls-ev-red-roll:#ffe6d5; --ls-ev-red-tint:#f3eeeb;
+  --ls-ev-todo-bg:#93b4c7; --ls-ev-todo-bd:#708895; --ls-ev-todo-fg:#202425; --ls-ev-todo-fg2:#353e42; --ls-ev-todo-roll:#6b1e10; --ls-ev-todo-tint:#ffffff;
+  --ls-ev-none-bg:#383734; --ls-ev-none-bd:#747371; --ls-ev-none-fg:#eeedea; --ls-ev-none-fg2:#dbdbda; --ls-ev-none-roll:#ffe6d5; --ls-ev-none-tint:#eeedea;
+  --ls-ev-skip-bg:#1e1e1c; --ls-ev-skip-bd:#6b6a64; --ls-ev-skip-fg:#aeada6; --ls-ev-skip-fg2:#a3a29b;
+}
+
+/* 换色卡时下面不用动。data-ev 是色卡里的一格，换成 --ev-* 给下面用。不限在主页里：浮层、拖动影子挂在 body 上也要 */
+[data-ev="blue"] { --ev-bg: var(--ls-ev-blue-bg); --ev-bd: var(--ls-ev-blue-bd); --ev-fg: var(--ls-ev-blue-fg); --ev-fg2: var(--ls-ev-blue-fg2); --ev-roll: var(--ls-ev-blue-roll); --ev-tint: var(--ls-ev-blue-tint); }
+[data-ev="green"] { --ev-bg: var(--ls-ev-green-bg); --ev-bd: var(--ls-ev-green-bd); --ev-fg: var(--ls-ev-green-fg); --ev-fg2: var(--ls-ev-green-fg2); --ev-roll: var(--ls-ev-green-roll); --ev-tint: var(--ls-ev-green-tint); }
+[data-ev="pink"] { --ev-bg: var(--ls-ev-pink-bg); --ev-bd: var(--ls-ev-pink-bd); --ev-fg: var(--ls-ev-pink-fg); --ev-fg2: var(--ls-ev-pink-fg2); --ev-roll: var(--ls-ev-pink-roll); --ev-tint: var(--ls-ev-pink-tint); }
+[data-ev="orange"] { --ev-bg: var(--ls-ev-orange-bg); --ev-bd: var(--ls-ev-orange-bd); --ev-fg: var(--ls-ev-orange-fg); --ev-fg2: var(--ls-ev-orange-fg2); --ev-roll: var(--ls-ev-orange-roll); --ev-tint: var(--ls-ev-orange-tint); }
+[data-ev="yellow"] { --ev-bg: var(--ls-ev-yellow-bg); --ev-bd: var(--ls-ev-yellow-bd); --ev-fg: var(--ls-ev-yellow-fg); --ev-fg2: var(--ls-ev-yellow-fg2); --ev-roll: var(--ls-ev-yellow-roll); --ev-tint: var(--ls-ev-yellow-tint); }
+[data-ev="purple"] { --ev-bg: var(--ls-ev-purple-bg); --ev-bd: var(--ls-ev-purple-bd); --ev-fg: var(--ls-ev-purple-fg); --ev-fg2: var(--ls-ev-purple-fg2); --ev-roll: var(--ls-ev-purple-roll); --ev-tint: var(--ls-ev-purple-tint); }
+[data-ev="cyan"] { --ev-bg: var(--ls-ev-cyan-bg); --ev-bd: var(--ls-ev-cyan-bd); --ev-fg: var(--ls-ev-cyan-fg); --ev-fg2: var(--ls-ev-cyan-fg2); --ev-roll: var(--ls-ev-cyan-roll); --ev-tint: var(--ls-ev-cyan-tint); }
+[data-ev="red"] { --ev-bg: var(--ls-ev-red-bg); --ev-bd: var(--ls-ev-red-bd); --ev-fg: var(--ls-ev-red-fg); --ev-fg2: var(--ls-ev-red-fg2); --ev-roll: var(--ls-ev-red-roll); --ev-tint: var(--ls-ev-red-tint); }
+[data-ev="todo"] { --ev-bg: var(--ls-ev-todo-bg); --ev-bd: var(--ls-ev-todo-bd); --ev-fg: var(--ls-ev-todo-fg); --ev-fg2: var(--ls-ev-todo-fg2); --ev-roll: var(--ls-ev-todo-roll); --ev-tint: var(--ls-ev-todo-tint); }
+[data-ev="none"] { --ev-bg: var(--ls-ev-none-bg); --ev-bd: var(--ls-ev-none-bd); --ev-fg: var(--ls-ev-none-fg); --ev-fg2: var(--ls-ev-none-fg2); --ev-roll: var(--ls-ev-none-roll); --ev-tint: var(--ls-ev-none-tint); }
+[data-ev]:is(.lh-blk, .lh-chip).is-skipped { --ev-bg: var(--ls-ev-skip-bg); --ev-bd: var(--ls-ev-skip-bd); --ev-fg: var(--ls-ev-skip-fg); --ev-fg2: var(--ls-ev-skip-fg2); }
+/* 勾选圈和虚线、大小标签的底、只读的斜纹：都算出来，换色卡不用另配 */
+[data-ev] { --ev-mark: color-mix(in srgb, var(--ev-fg) 70%, transparent); --ev-pill: color-mix(in srgb, var(--ev-tint) 12%, transparent); --ev-stripe: color-mix(in srgb, var(--ev-tint) 7%, transparent); }

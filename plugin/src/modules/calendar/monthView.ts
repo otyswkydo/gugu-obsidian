@@ -15,7 +15,8 @@ import type { CalEvent } from "./caldav";
 import { eventPopup } from "./eventUi";
 import { shifted } from "./evedit";
 import { coversDay, eventDays, layoutBars } from "./span";
-import { evColor, eventDetail, monthDots, monthReminders } from "./layout";
+import { evCell, evColor, eventDetail, monthDots, monthReminders, paintEv } from "./layout";
+import { isSolid } from "./skin";
 import { addDays, weekday, isoWeek, weekDays, slashDate, cnDate } from "../../day";
 import { calendarOf as svc } from "./account";
 import { calendarPreference, openScheduleEditor, refreshEvents, type Data } from "./syncUi";
@@ -125,7 +126,7 @@ function itemChip(parent: HTMLElement, ctx: CardContext, it: Item, anchor?: HTML
   const label = KIND_LABEL[it.kind];
   const text = label ? `${label}　${it.title}` : it.title;
   const c = parent.createDiv({ cls: `lh-chip is-${it.kind === "截止" ? "due" : it.kind === "待办" ? "todo" : it.raw ? "item" : "stage"}` + (it.done ? " is-done" : ""), attr: { "aria-label": text } });
-  c.style.setProperty("--ev", evColor(it.color));
+  paintEv(c, it.color);
   c.createSpan({ cls: "lh-chip-text", text });
   tooltip(c, [text, it.date, it.kind, it.done ? "已完成" : ""].filter(Boolean).join("\n"));
   if (it.raw && !it.done) {
@@ -150,7 +151,7 @@ function itemChip(parent: HTMLElement, ctx: CardContext, it: Item, anchor?: HTML
 /** 苹果日历的一件事：点了看 / 改名 / 删；能改的能拖到别的天 */
 function eventChip(parent: HTMLElement, ctx: CardContext, e: CalEvent, text: string, anchor?: HTMLElement) {
   const c = parent.createDiv({ cls: "lh-chip is-event" + (e.lock ? " is-locked" : " is-editable") + (e.source === "subscription" ? " is-sub" : ""), attr: { "aria-label": text + (e.source === "subscription" ? "（订阅，只读）" : e.lock ? "（只读）" : ""), role: "button", tabindex: "0" } });
-  c.style.setProperty("--ev", evColor(e.color));
+  paintEv(c, e.color);
   c.createSpan({ cls: "lh-chip-text", text });
   if (e.lock) setIcon(c.createSpan({ cls: "lh-cal-lock", attr: { "aria-hidden": "true" } }), "lock");
   tooltip(c, eventDetail(e));
@@ -176,7 +177,7 @@ function monthBar(parent: HTMLElement, ctx: CardContext, e: CalEvent, cls = "", 
     cls: "lh-month-bar" + (e.lock ? " is-locked" : " is-editable") + (e.source === "subscription" ? " is-sub" : "") + cls,
     attr: { "aria-label": e.title + (e.source === "subscription" ? "（订阅，只读）" : e.lock ? "（只读）" : ""), role: "button", tabindex: "0" },
   });
-  bar.style.setProperty("--ev", evColor(e.color));
+  paintEv(bar, e.color);
   bar.createSpan({ cls: "lh-month-bar-text", text: e.title });
   if (e.lock) setIcon(bar.createSpan({ cls: "lh-cal-lock", attr: { "aria-hidden": "true" } }), "lock");
   tooltip(bar, eventDetail(e));
@@ -352,21 +353,22 @@ export async function monthView(
         ...(eventsByDay.get(day) ?? []).map(({ event: e, first: f, last: l, multi }) => {
           const time = multi || e.allDay ? "" : e.start.slice(11, 16);
           const label = multi ? `${slashDate(f)}–${slashDate(l)} ${e.title}` : time ? `${time} ${e.title}` : e.title;
-          return { time, color: evColor(e.color), rank: 1, multi, draw: (parent: HTMLElement, anchor?: HTMLElement) => eventChip(parent, ctx, e, label, anchor) };
+          return { time, color: e.color, rank: 1, multi, draw: (parent: HTMLElement, anchor?: HTMLElement) => eventChip(parent, ctx, e, label, anchor) };
         }),
         ...(routines && !routines.error ? monthReminders(routines.routines, routines.records, day, ctx.today) : []).map(({ time, title, done, skipped }) => ({
           time,
-          color: evColor("reminder"),
+          color: "reminder",
           rank: 3,
           draw: (parent: HTMLElement) => {
             const chip = parent.createDiv({ cls: "lh-chip is-reminder" + (done ? " is-done" : "") + (skipped ? " is-skipped" : "") });
+            paintEv(chip, "reminder");
             chip.createSpan({ cls: "lh-chip-text", text: time ? `${time} ${title}` : title });
             tooltip(chip, [title, time, done && "已完成", skipped && "未做"].filter(Boolean).join("\n"));
           },
         })),
         ...(itemsByDay.get(day) ?? []).map((it) => ({
           time: "",
-          color: evColor(it.color),
+          color: it.color,
           rank: it.kind === "截止" ? 0 : 2,
           draw: (parent: HTMLElement, anchor?: HTMLElement) => itemChip(parent, ctx, it, anchor),
         })),
@@ -396,10 +398,7 @@ export async function monthView(
         showDay(num);
       };
       const dots = cell.createDiv({ cls: "lh-month-dots", attr: { "aria-hidden": "true" } });
-      for (const color of monthDots(entries)) {
-        const dot = dots.createSpan({ cls: "lh-month-dot" });
-        dot.style.setProperty("--ev", color);
-      }
+      for (const color of monthDots(entries, 3, isSolid(el.ownerDocument) ? evCell : evColor)) paintEv(dots.createSpan({ cls: "lh-month-dot" }), color);
       if (!dotMode) {
         const cellEntries = entries.filter((entry) => !entry.multi);
         const slots = cell.createDiv({ cls: "lh-month-entries" });

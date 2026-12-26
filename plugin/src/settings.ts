@@ -4,6 +4,7 @@ import { Notice, Platform, PluginSettingTab, SettingGroup, type App, type Settin
 import type { PluginHost, Settings } from "./host";
 import { versionSettings } from "./upgrade/ui";
 import { calendarOf, resetCalendar } from "./modules/calendar";
+import { CALENDAR_STYLES, calendarStyle } from "./modules/calendar/skin";
 import { calendarForm, copyPairCode } from "./modules/calendar/connectUi";
 import { hasCreds, keychain, maskLink, readCreds, readSubs, writeSubs, type SubLinks } from "./credentials";
 import { CalDav, isOwnCalendar, OWN_CALENDAR, pickOwn, webcalToHttps } from "./modules/calendar/caldav";
@@ -98,8 +99,18 @@ export class HomeSettings extends PluginSettingTab {
         onCancel: saved ? () => { this.changingAccount = false; this.display(); } : undefined,
       });
     }
+    const st = this.plugin.settings;
+    g.addSetting((s) =>
+      s.setName("日历样式").addDropdown((d) => {
+        for (const name of CALENDAR_STYLES) d.addOption(name, name);
+        d.setValue(calendarStyle(st.calendarStyle)).onChange(async (v) => {
+          st.calendarStyle = calendarStyle(v);
+          this.plugin.refreshHomes();
+          await this.plugin.saveSettings();
+        });
+      }),
+    );
     if (saved && hasCreds(box)) {
-      const st = this.plugin.settings;
       const ownDesc = (name: string) => `只写进「${name}」日历，别的不动。`;
       let write!: Setting;
       g.addSetting((s) =>
@@ -170,7 +181,7 @@ export class HomeSettings extends PluginSettingTab {
   /** AI 下的「自动」小节：仅电脑端触发、会花 AI 额度的自动开关 */
   private autoAiSettings(g: SettingGroup, desktop: boolean) {
     const st = this.plugin.settings;
-    g.addSetting((s) => s.setName("自动").setDesc("只在电脑上运行，会花 AI 额度。"));
+    g.addSetting((s) => s.setName("自动").setDesc("只在电脑上运行，会花 AI 额度。").setHeading()); // 小标题：这一行没有开关
     g.addSetting((s) =>
       s
         .setName("到点自动做回顾")

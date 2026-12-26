@@ -2,7 +2,7 @@ import { isSheet, popup } from "../../ui/popup";
 import { tooltip } from "../../ui/tooltip";
 import { setIcon } from "obsidian";
 import type { CalEvent } from "./caldav";
-import { evColor, eventDetail } from "./layout";
+import { paintEv, eventDetail } from "./layout";
 import { coversDay, eventDays, isMultiDay, layoutBars } from "./span";
 import { cnDate } from "../../day";
 import type { PlannerDeps } from "./timelineShared";
@@ -14,14 +14,15 @@ function allDayBar(parent: HTMLElement, e: CalEvent, onOpen: (el: HTMLElement, p
     cls: "lh-allday-bar" + (e.source === "subscription" ? " is-sub" : "") + cls,
     attr: { "aria-label": `${e.title}（${e.calendar}${e.lock ? "，只读" : ""}）`, role: "button", tabindex: "0" },
   });
-  bar.style.setProperty("--ev", evColor(e.color));
+  paintEv(bar, e.color);
   bar.createSpan({ cls: "lh-allday-text", text: e.title });
   if (e.lock) setIcon(bar.createSpan({ cls: "lh-cal-lock", attr: { "aria-hidden": "true" } }), "lock");
   tooltip(bar, eventDetail(e));
-  bar.onclick = (ev) => {
+  // 鼠标和手指点（detail 是点了几下）；键盘和读屏触发的点击是 0，归 keyboardPress
+  bar.addEventListener("click", (ev) => {
     ev.stopPropagation();
-    onOpen(bar, { x: ev.clientX, y: ev.clientY });
-  };
+    if (ev.detail) onOpen(bar, { x: ev.clientX, y: ev.clientY });
+  });
   keyboardPress(bar, () => onOpen(bar));
   return bar;
 }

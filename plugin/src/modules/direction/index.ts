@@ -384,6 +384,7 @@ function queuedLine(row: HTMLElement, ctx: CardContext, queued: Queued[], parent
   const text = queuedCount(queued);
   if (!text) return;
   const btn = parent.createEl("button", { cls: "ls-btn-text ls-vision-queued", text, attr: { type: "button" } });
+  setIcon(btn.createSpan({ cls: "ls-go-ic", attr: { "aria-hidden": "true" } }), "chevron-right");
   tooltip(btn, queued.map((q) => q.name).join("、"));
   btn.onclick = (e) => { e.stopPropagation(); void ctx.go("work"); };
 }

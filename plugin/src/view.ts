@@ -20,7 +20,8 @@ import { askRounds } from "./modules/ask/listing";
 import { isAskPath } from "./modules/ask/askfile";
 import { demoReviewRound } from "./guide/inquiries";
 import { DEMO_FLOW_NAMES } from "./guide/vault";
-import { DEFAULT_DOMAINS, PREF_PATH, domainVars, parseDomains } from "./domains";
+import { DEFAULT_DOMAINS, PREF_PATH, domainVars, parseDomains, setDomainColors } from "./domains";
+import { applyCalendarStyle } from "./modules/calendar/skin";
 import { renderFlowPage, renderNoFlow } from "./flow/page";
 import { drawPanel } from "./ai/panel";
 import { openRecord } from "./ui/recordModal";
@@ -272,7 +273,11 @@ export class HomeView extends ItemView {
         const ask = this.guide ? undefined : (await askRounds(this.app)).pending.find((r) => r.file.path.startsWith(`${P.flows}/询问/`));
         renderNoFlow(fresh, (btn) => this.newFlow(btn), ask && ((btn) => openAsk(this.app, env.store, ask.file.path, () => this.flowLater.run(0), undefined, btn)));
       }
-      else if (!flow) fresh.createDiv({ cls: "lh-meta", text: `找不到流程台「${name}」（${P.flows}/${name}/流程.md 里要有 ## 步骤）` });
+      else if (!flow) {
+        // 流程.md 还在、只是没写步骤：说清缺什么；文件不在了就是删掉或改名了
+        const kept = !!this.app.vault.getFileByPath(`${P.flows}/${name}/流程.md`);
+        renderNoFlow(fresh, (btn) => this.newFlow(btn), undefined, kept ? `「${name}」还没写步骤` : `「${name}」已经不在了`);
+      }
       else
         await renderFlowPage(fresh, flow, {
           app: env.app,
@@ -321,9 +326,12 @@ export class HomeView extends ItemView {
   /** 领域的颜色变量：读 整理/11 画像/偏好.md，读不到用默认的领域清单 */
   private async applyDomains() {
     const text = await this.env.store.read(PREF_PATH).catch(() => null);
-    const vars = domainVars(parseDomains(text) ?? DEFAULT_DOMAINS);
+    const domains = parseDomains(text) ?? DEFAULT_DOMAINS;
+    setDomainColors(domains);
+    const vars = domainVars(domains);
     // 挂在 body 上的浮层（月视图某天、事件编辑等）也要用领域颜色（#144 R4），所以 body 上也放一份
     const body = this.contentEl.ownerDocument.body;
+    applyCalendarStyle(this.contentEl.ownerDocument, this.plugin.settings.calendarStyle); // 主页拖到单独的窗口里时，那边的 body 也要有
     for (const [k, v] of Object.entries(vars)) {
       this.contentEl.style.setProperty(k, v);
       body.style.setProperty(k, v);
@@ -669,6 +677,7 @@ export class HomeView extends ItemView {
 
   async renderAll() {
     this.dismissOverlays("redraw");
+    applyCalendarStyle(this.contentEl.ownerDocument, this.plugin.settings.calendarStyle);
     if (this.page.startsWith("flow:")) return this.flowLater.run(0);
     void this.renderSide();
     await this.renderCards();

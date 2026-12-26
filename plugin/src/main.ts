@@ -53,11 +53,12 @@ import { debouncer } from "./ui/debounce";
 import { watchDeviceState } from "./deviceState";
 import { watchKeyboard } from "./ui/keyboard";
 import { HomeSettings } from "./settings";
+import { applyCalendarStyle, calendarStyle, clearCalendarStyle } from "./modules/calendar/skin";
 import { nodeRequire, vaultBase } from "./desktopCommand";
 
 // 咕咕插件。三台设备都装同一个；不用 Node / Electron，手机上也能跑。
 
-const DEFAULTS: Settings = { openOnStartup: true, aiTemplate: DEFAULT_TEMPLATE, aiTimeoutMin: 15, aiEngine: "claude", aiModel: {}, aiEffort: {}, blockBig: 90, blockSmall: 30, writeAppleCal: false, editableCals: [], ocr: "本机", workTypes: DEFAULT_WORK_TYPES, guideSeen: false, removedModules: [], autoReview: true, autoOrganize: true, resubmitAnswered: true, update: UPDATE_DEFAULTS, ...ATTACH_DEFAULTS };
+const DEFAULTS: Settings = { openOnStartup: true, aiTemplate: DEFAULT_TEMPLATE, aiTimeoutMin: 15, aiEngine: "claude", aiModel: {}, aiEffort: {}, blockBig: 90, blockSmall: 30, writeAppleCal: false, editableCals: [], calendarStyle: calendarStyle(undefined), ocr: "本机", workTypes: DEFAULT_WORK_TYPES, guideSeen: false, removedModules: [], autoReview: true, autoOrganize: true, resubmitAnswered: true, update: UPDATE_DEFAULTS, ...ATTACH_DEFAULTS };
 
 export default class HomePlugin extends Plugin implements PluginHost {
   settings: Settings = { ...DEFAULTS };
@@ -91,6 +92,9 @@ export default class HomePlugin extends Plugin implements PluginHost {
     this.settings.update = { ...UPDATE_DEFAULTS, ...saved?.update };
     const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
     this.settings.removedModules = strings(saved?.removedModules);
+    this.settings.calendarStyle = calendarStyle(saved?.calendarStyle);
+    applyCalendarStyle(document, this.settings.calendarStyle);
+    this.register(() => clearCalendarStyle(document));
     this.settings.workTypes = initialWorkTypes(saved?.workTypes, []);
     // 首次加载：把库里作品已有的类型一起收进列表，存下来（这之后只看设置）
     if (!saved?.workTypes)
@@ -514,6 +518,7 @@ export default class HomePlugin extends Plugin implements PluginHost {
 
   /** 重画所有主页（设置改了要马上看到） */
   refreshHomes() {
+    applyCalendarStyle(document, this.settings.calendarStyle);
     for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE)) void (leaf.view as HomeView).renderAll();
   }
 
@@ -545,6 +550,7 @@ export default class HomePlugin extends Plugin implements PluginHost {
   async onExternalSettingsChange() {
     const { update } = this.settings; // 更新检查状态只属于这台电脑
     Object.assign(this.settings, await this.loadData(), { update });
+    this.settings.calendarStyle = calendarStyle(this.settings.calendarStyle);
     this.refreshHomes();
   }
 }

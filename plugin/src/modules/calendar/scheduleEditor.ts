@@ -10,7 +10,7 @@ import { DraftModal, dayTimes, readTimeRange, timeRange } from "../../ui/draftMo
 import { addDays } from "../../day";
 import { parseQuickDate } from "../todo/todofile";
 import { sameCalendar, type CalEvent } from "./caldav";
-import { eventRange, eventRangeChange, keepSpan, lastDay, spansDays, timedRange, type EventChange } from "./evedit";
+import { allDayOnly, eventRange, eventRangeChange, keepSpan, lastDay, timedRange, type EventChange } from "./evedit";
 import type { CalendarService } from "./service";
 
 /** 列出几天内的事件（今天起） */
@@ -54,8 +54,8 @@ function changeOf(r: Row, e: CalEvent): EventChange | null {
   return ch;
 }
 
-/** 跨多天（固定全天）；跨夜的不算 */
-const multi = (r: Pick<Row, "day" | "last" | "start" | "end">) => spansDays({ day: r.day, last: r.last, from: r.start, to: r.end });
+/** 跨多天（固定全天）；跨夜的、日历里原来就带几点的不算 */
+const multi = (r: Pick<Row, "orig" | "day" | "last" | "start" | "end">) => allDayOnly(r.orig, { day: r.day, last: r.last, from: r.start, to: r.end });
 
 /** 新加的一条几点对不对：都不填、跨多天是全天；只填开始、看不懂、结束不晚于开始都不行（跨夜的 last 已经是第二天） */
 function newRange(r: Row): "allDay" | { start: string; end: string } | null {
@@ -211,7 +211,7 @@ export class ScheduleEditor extends DraftModal {
     });
     const range = timeRange(timeLine, "几点开始（不填就是全天）", "几点结束", { start: prefill?.start, end: prefill?.end });
     const { from, to } = range;
-    const times = dayTimes(range, () => multi({ day: days.start, last: days.end, start: from.value, end: to.value }), timeLine);
+    const times = dayTimes(range, () => multi({ orig: null, day: days.start, last: days.end, start: from.value, end: to.value }), timeLine);
     let calSel: HTMLSelectElement | null = null;
     if (this.calendars.length > 1) {
       const calBox = fields.createEl("label", { cls: "lh-ed-calbox" });

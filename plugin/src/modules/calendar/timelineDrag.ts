@@ -144,10 +144,15 @@ export function dragify(el: HTMLElement, onDrop?: (t: Target, at?: DOMRect) => v
   });
 }
 
-export function position(box: HTMLElement, start: number, end: number) {
+/** cover：从这一分钟起被叠上来的块盖住，名字和时间只写在露出来的那截里 */
+export function position(box: HTMLElement, start: number, end: number, cover: number | null = null) {
   const { top, height } = blockPixels(start, end);
+  const below = cover === null ? 0 : Math.max(0, height - (blockPixels(cover, cover).top - top));
   box.style.top = `${top}px`;
   box.style.height = `${height}px`;
+  box.style.setProperty("--below", `${below}px`);
+  // 名字放不下就折行，露得出几行写几行（上边距 4，一行 15.6px）；时间没地方就不写
+  box.style.setProperty("--lines", String(Math.max(1, Math.floor((height - below - 4) / 15.6))));
 }
 
 /** 改长短跨过 COMPACT_BLOCK 时一行 / 两行版式当场切换，勾、标题、时间用 FLIP 滑到新位置（不等保存后重画再跳一下）；
@@ -202,13 +207,14 @@ export function resize(box: HTMLElement, start: number, original: number, previe
   });
 }
 
+/** 只管键盘和读屏；鼠标、手指点由调用方自己接。用 addEventListener，不会盖掉调用方的 onclick */
 export function keyboardPress(el: HTMLElement, action: () => void) {
-  el.onkeydown = (e) => {
+  el.addEventListener("keydown", (e) => {
     if (e.target !== el || (e.key !== "Enter" && e.key !== " ")) return;
     e.preventDefault();
     action();
-  };
-  el.onclick = (e) => { if (e.target === el && e.detail === 0) action(); };
+  });
+  el.addEventListener("click", (e) => { if (e.target === el && e.detail === 0) action(); });
 }
 
 export function createOnBlank(col: HTMLElement, day: string, d: PlannerDeps) {

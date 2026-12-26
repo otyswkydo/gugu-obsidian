@@ -66,7 +66,7 @@ export function drawAiPicker(el: HTMLElement, ctx: Ctx, o: { live: () => boolean
     const cur = rows.get(current());
     const name = ENGINES.find((e) => e.id === current())?.label ?? t.custom;
     head.empty();
-    if ([...rows.values()].some((r) => r.s === "checking")) stepLead(head, t.checking, "state");
+    if (current() !== "custom" && [...rows.values()].some((r) => r.s === "checking")) stepLead(head, t.checking, "state");
     else if (cur?.s === "ok") stepLead(head, t.using(name), "done");
     else if (cur?.s === "verifying") stepLead(head, t.confirming(name), "state");
     else if (current() === "custom") stepLead(head, cur?.s === "failed" ? t.customOff : t.customTodo, "state");
@@ -211,7 +211,7 @@ export function drawAiPicker(el: HTMLElement, ctx: Ctx, o: { live: () => boolean
     paint();
     const r = await ai.check();
     const ok = r.kind === "ok";
-    rows.set(id, ok ? { s: "ok" } : r.kind === "login" && id !== "custom" ? { s: "loggedOut", detail: r.text } : { s: "failed", detail: r.text });
+    rows.set(id, ok ? { s: "ok" } : r.kind === "login" && id !== "custom" ? { s: "loggedOut", detail: r.text } : { s: "failed", detail: r.raw ? `${r.text}（报错原文：${r.raw}）` : r.text });
     rememberLogin(ctx, ok);
     paint();
   };
@@ -250,6 +250,7 @@ export function drawAiPicker(el: HTMLElement, ctx: Ctx, o: { live: () => boolean
   const check = async () => {
     guide = null;
     rows.clear();
+    for (const e of ENGINES) rows.set(e.id, { s: "checking" });
     if (current() === "custom") rows.set("custom", loginRemembered(ctx) ? { s: "ok" } : { s: "pending" });
     paint();
     // 三家合着找命令（每种 shell 只起一次），再各查各的登录

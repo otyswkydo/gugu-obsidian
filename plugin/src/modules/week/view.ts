@@ -1,5 +1,5 @@
 // 复盘页的画图和分组（#126，纯函数）：调整的色调、最近 8 周图的坐标和悬浮说明、历次报告按季度分组。
-import { type LoadWeek } from "./load";
+import { type LoadReport, type LoadWeek } from "./load";
 import { quarterOf } from "./quarter";
 import type { AdjustKind } from "./report";
 import { addDays, mondayOf } from "../../day";
@@ -9,8 +9,8 @@ export const ADJUST_TONE: Record<AdjustKind, string> = { start: "is-go", stop: "
 
 /** 图的坐标。viewBox 320 × 123，对齐原型 */
 export const CHART = { W: 320, H: 123, start: 22, end: 294, base: 97, extent: 77 } as const;
-/** 纵轴上限：至少 8，且装得下减负提醒线（冷启动阈值，读自减负记录.md 的属性）和最高的柱 */
-const top = (series: LoadWeek[], line: number) => Math.max(8, line, ...series.map((w) => w.backlog));
+/** 纵轴上限：至少 8，且装得下减负提醒线（冷启动阈值，读自减负记录.md 的属性）和最高的柱；取 4 的倍数，五个刻度都是整数、间隔一样 */
+const top = (series: LoadWeek[], line: number) => Math.ceil(Math.max(8, line, ...series.map((w) => w.backlog)) / 4) * 4;
 export const weekX = (i: number) => 42 + i * 33;
 export const backlogY = (n: number, max: number) => CHART.base - (n / max) * CHART.extent;
 export const moodY = (n: number) => CHART.base - ((n - 1) / 4) * CHART.extent;
@@ -40,6 +40,17 @@ export function weekTip(w: LoadWeek): string[] {
   else lines.push(`积压 ${w.backlog}：${[w.actions ? `逾期行动 ${w.actions}` : "", w.reminders ? `漏做提醒 ${w.reminders}` : ""].filter(Boolean).join("，")}`);
   if (w.mood !== null) lines.push(`平均心情 ${w.mood.toFixed(1)}`);
   return lines;
+}
+
+/** 图下面那句：为什么说这周偏重。柱子没过提醒线也会触发（近 8 周最高、心情偏低），图上看不出，所以写明原因 */
+export function loadNote(r: Pick<LoadReport, "now" | "causes" | "ask">): string {
+  const say = {
+    cold: `积压 ${r.now.backlog} 件，到了提醒线`,
+    top: `积压 ${r.now.backlog} 件，是近 8 周最高`,
+    mood: "这周心情比平时低",
+  };
+  // 原因本身带逗号：有两条时用分号隔开
+  return [...r.causes.map((c) => say[c]), ...(r.ask ? ["每周回顾会问要不要减负"] : [])].join(r.causes.length > 1 ? "；" : "，");
 }
 
 export const overLine = (w: LoadWeek, line: number) => w.recorded && w.backlog > line;

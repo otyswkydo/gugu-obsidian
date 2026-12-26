@@ -38,6 +38,8 @@
 .lh-side-icon { flex: none; display: flex; width: 20px; height: 20px; }
 .lh-side-icon svg { width: 19px; height: 19px; stroke-width: 1.75; }
 .lh-side-item:active .lh-side-icon { scale: .96; }
+/* 手机和窄屏：顶上标签条已经写了页名，不再重复一个大标题（今天页的日期不在里面；流程台那一行是工具栏，留着） */
+.lh-home.is-narrow .lh-main > .lh-page-head { display: none; }
 /* 当前页的浮起白底（深色炭灰）：平时选中项自己画；换页时单独一块滑过来（viewSide.ts slideHighlight），滑的时候选中项不画 */
 .lh-home:not(.is-narrow, .is-searching) .lh-side:not(:has(> .lh-side-hl)) .lh-side-item.is-active { background: var(--ls-nav-on) !important; box-shadow: var(--ls-soft-shadow) !important; }
 .lh-side-hl {
@@ -249,8 +251,8 @@
 .modal.lh-ask-modal { position: relative; overflow: hidden; }
 /* 弹窗本身不滚（顶上的进度条贴边），内容长了在 .modal-content 里滚：待答展开后要能往下滑 */
 .modal.lh-ask-modal > .modal-content { overflow-y: auto; min-height: 0; overscroll-behavior: contain; }
-.lh-ask-modal .lh-ask .lh-bar { position: absolute; left: 0; right: 0; top: 0; height: 2px; margin: 0; border-radius: 0; background: var(--ls-ring); }
-.lh-ask-modal .lh-ask .lh-bar-fill { border-radius: 0; background: var(--ls-go); }
+.lh-ask-modal .lh-ask .lh-bar { position: absolute; left: var(--ls-dlg-pad); right: var(--ls-dlg-pad); top: 0; height: 2px; margin: 0; border-radius: var(--ls-radius-pill); background: var(--ls-ring); }
+.lh-ask-modal .lh-ask .lh-bar-fill { border-radius: var(--ls-radius-pill); background: var(--ls-go); }
 .lh-ask-modal .lh-ask-prompt {
   font-size: var(--ls-fs-3); font-weight: 600; line-height: 1.4; color: var(--ls-ink); padding: 0; margin: 0 0 12px; background: none; border-radius: 0;
 }
@@ -323,7 +325,7 @@ body:not(.ls-compact) .modal.lh-ask-modal .lh-ask-foot { position: sticky; botto
 .lh-ask-modal .lh-ask-text.is-required:focus { border-color: var(--ls-mark) !important; }
 .lh-ask-modal .lh-ask-done-title { font-size: var(--ls-fs-3); font-weight: 600; color: var(--ls-ink); }
 .lh-ask-modal .lh-ask-thinking { font-size: var(--ls-fs-1); color: var(--ls-ink-2); }
-/* 页脚三栏：上一题（图标）｜跳过｜说明 + 下一题（同弹窗 Card 底栏） */
+/* 页脚三栏（量表题：上一题｜一句提示｜空；同弹窗 Card 底栏）。有「下一题」的排法见下面 */
 .lh-ask-modal .lh-ask-foot {
   display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px;
   margin: 12px calc(-1 * var(--ls-dlg-pad)) calc(-1 * var(--ls-dlg-pad)); padding: 12px var(--ls-dlg-pad);
@@ -331,17 +333,17 @@ body:not(.ls-compact) .modal.lh-ask-modal .lh-ask-foot { position: sticky; botto
   border-radius: 0 0 calc(var(--ls-radius-xl) - 1px) calc(var(--ls-radius-xl) - 1px);
 }
 .ls-compact .lh-ask-modal .lh-ask-foot { padding-top: 8px; padding-bottom: max(12px, env(safe-area-inset-bottom)); border-radius: 0; }
-/* 手机答题底栏：左上一题、中提示（放不下省略）、右「跳过这题 + 下一题」归组，主次清楚 */
-.ls-compact .lh-ask-modal .lh-ask-foot:not(.is-done):has(.ls-btn-primary) {
+/* 答题底栏（电脑、手机一样）：左上一题、中提示（放不下省略）、右「跳过这题 + 下一题」归组，主次清楚 */
+.lh-ask-modal .lh-ask-foot:not(.is-done):has(.ls-btn-primary) {
   display: flex; flex-wrap: nowrap; align-items: center; gap: 8px;
 }
-.ls-compact .lh-ask-modal .lh-ask-foot:not(.is-done):has(.ls-btn-primary) .lh-ask-foot-l { order: 1; flex: none; }
-.ls-compact .lh-ask-modal .lh-ask-foot:not(.is-done):has(.ls-btn-primary) .lh-ask-foot-r { display: contents; }
-.ls-compact .lh-ask-modal .lh-ask-foot:not(.is-done):has(.ls-btn-primary) .lh-ask-block {
-  order: 2; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--ls-fs-1);
+.lh-ask-modal .lh-ask-foot:not(.is-done):has(.ls-btn-primary) .lh-ask-foot-l { order: 1; flex: none; }
+.lh-ask-modal .lh-ask-foot:not(.is-done):has(.ls-btn-primary) .lh-ask-foot-r { display: contents; }
+.lh-ask-modal .lh-ask-foot:not(.is-done):has(.ls-btn-primary) .lh-ask-block {
+  order: 2; flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--ls-fs-1); text-align: end;
 }
-.ls-compact .lh-ask-modal .lh-ask-foot:not(.is-done):has(.ls-btn-primary) .lh-ask-foot-c { order: 3; flex: none; margin-left: auto; }
-.ls-compact .lh-ask-modal .lh-ask-foot:not(.is-done):has(.ls-btn-primary) .ls-btn-primary { order: 4; flex: none; }
+.lh-ask-modal .lh-ask-foot:not(.is-done):has(.ls-btn-primary) .lh-ask-foot-c { order: 3; flex: none; margin-left: auto; }
+.lh-ask-modal .lh-ask-foot:not(.is-done):has(.ls-btn-primary) .ls-btn-primary { order: 4; flex: none; }
 /* 手机上弹层整个在滚：底栏贴住底边，键盘弹起、内容变长时「下一题」也一直看得到 */
 .ls-compact .modal :is(.lh-ask-foot, .lh-top-btns, .modal-button-container) { position: sticky; bottom: calc(-1 * var(--ls-dlg-pad)); z-index: 1; }
 /* 键盘弹起时把聚焦的输入框滚到底栏上面，不被底栏盖住 */
@@ -468,6 +470,9 @@ body:not(.ls-compact) .modal.lh-ask-modal .lh-ask-foot { position: sticky; botto
 /* 日历浮层与原生 dialog */
 .lh-month-pop.is-sheet .lh-chip { min-height: var(--ls-tap); display: flex; align-items: center; padding: 6px 10px 6px 14px; }
 .lh-month-pop.is-sheet .lh-chip.is-event { padding-left: 10px; }
+/* 文字按钮自己有左右内边距：往左收回去，字和上一行对齐 */
+.ls-surface.lh-month-pop > .ls-btn-text { margin-inline-start: -10px; }
+:is(.ls-compact .ls-surface, .ls-surface.is-sheet).lh-month-pop > .ls-btn-text { margin-inline-start: -16px; }
 /* 选日期（src/ui/datePicker.ts）：像输入框的按钮 + 月历浮层；待办、日历「换到哪天」、新建事件共用 */
 button.lh-date-field {
   display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; min-width: 0;
@@ -498,6 +503,8 @@ button.lh-date-field:hover { border-color: var(--background-modifier-border-hove
   color: var(--ls-ink); font-size: var(--ls-fs-2); font-variant-numeric: tabular-nums; cursor: pointer;
 }
 .lh-popup.is-sheet .lh-date-grid button.lh-date-day { height: var(--ls-tap); }
+/* 底部弹层里格子比 44 宽：圆定宽居中，不拉成椭圆；连成一段的日期要首尾相接，照旧占满格子 */
+.lh-popup.is-sheet .lh-date-grid button.lh-date-day:not(.is-band) { width: var(--ls-tap); justify-self: center; }
 .lh-date-grid button.lh-date-day:hover { background: var(--ls-sunk); }
 .lh-date-grid button.lh-date-day:focus-visible { outline: 2px solid var(--ls-mark); outline-offset: -2px; }
 .lh-date-grid button.lh-date-day.is-out { color: var(--ls-ink-3); }
@@ -590,7 +597,7 @@ button.lh-date-field:hover { border-color: var(--background-modifier-border-hove
 .lh-icon-pop .lh-icon-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
 .lh-icon-pop .lh-icon-pick { height: 36px; font-size: var(--ls-fs-4); padding: 0; background: transparent; box-shadow: none; border-radius: 50%; }
 .lh-icon-pop .lh-icon-pick:hover, .lh-icon-pop .lh-icon-pick.is-on { background: var(--ls-sunk); }
-.ls-compact .lh-icon-pop .lh-icon-pick { height: var(--ls-tap); }
+.ls-compact .lh-icon-pop .lh-icon-pick { width: var(--ls-tap); height: var(--ls-tap); justify-self: center; }
 .lh-icon-pop .lh-icon-foot { display: flex; align-items: center; gap: 8px; }
 .lh-icon-pop .lh-icon-foot input { flex: 1; min-width: 0; }
 /* 提醒「多久一次」：每几天 / 每周，内宽 252px 对齐月历格子（252 + 32 内边距 = 284） */
@@ -622,6 +629,8 @@ button.lh-date-field:hover { border-color: var(--background-modifier-border-hove
   color: var(--ls-ink); box-shadow: var(--ls-shadow-pop);
   font-size: var(--ls-fs-2); line-height: 1.45;
 }
+/* 展开月历时放开高度上限：整个月都看得见，不用在浮层里再滚（位置由 popup 的 keepIn 往上挪） */
+.lh-ev-pop:not(.is-sheet):has(.lh-date-inline) { max-block-size: calc(100dvh - 16px); }
 .lh-ev-pop .lh-cal-editor { display: flex; flex-direction: column; margin: 0; }
 .lh-ev-pop .lh-ev-head { display: flex; flex-direction: column; gap: 2px; padding: 12px var(--ls-ev-pad) 0; }
 .lh-ev-pop .lh-ev-head-title { font-size: var(--ls-fs-2); font-weight: 600; line-height: 1.35; color: var(--ls-ink); overflow-wrap: anywhere; }
@@ -665,6 +674,7 @@ button.lh-date-field:hover { border-color: var(--background-modifier-border-hove
 .lh-ev-pop.is-sheet .lh-ev-lock { border-radius: 0; padding-bottom: max(12px, env(safe-area-inset-bottom)); }
 .lh-ev-pop.is-sheet .lh-cal-editor-actions :is(.ls-btn-primary, .ls-btn-text) { min-height: var(--ls-tap); }
 .lh-ev-pop.is-sheet .lh-cal-editor-actions .ls-btn-primary { flex: 1; }
+.lh-ev-pop.is-sheet .lh-ev-lock > .ls-btn { min-height: var(--ls-tap); padding: 0 16px; font-size: var(--ls-fs-2); }
 /* .lh-ev-pop 进退场动画统一由 base.css .lh-popup[data-state="open|closed"] 跟随触发方向控制 */
 /* 导入原件清理弹窗：文件名一行、大小靠右；弹窗列表行上下 8、行间细线 */
 .lh-cleanup-row { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--ls-ring); }
@@ -748,10 +758,15 @@ div.lh-record-field { margin-bottom: 6px; }
 .ls-compact .lh-md-preview { min-height: 96px; resize: none; }
 .ls-compact .modal.ls-surface .lh-record-foot { gap: 6px 8px; padding-top: 6px; }
 .ls-compact .lh-record-foot .lh-md-tools {
-  flex: 1 1 0; padding-right: 16px;
+  flex: 1 1 0; gap: 0; padding-right: 16px;
   -webkit-mask-image: linear-gradient(90deg, black calc(100% - 20px), transparent);
   mask-image: linear-gradient(90deg, black calc(100% - 20px), transparent);
 }
+/* 按钮宽按格式栏算，右端总露出大半个图标在渐隐里（正好切在两个图标中间就看不出能滑）：76 = 「编辑 / 预览」84 + 间距 8 − 右边内边距 16，有附件时露 4 个多、没有时 5 个多。 */
+.ls-compact .lh-record-foot .lh-md-tools > .lh-md-btn { flex: 0 0 clamp(var(--ls-tap), calc((100% - 76px) / 5.7), 52px); width: auto; min-width: 0; }
+.ls-compact .lh-record-foot .lh-md-tools:has(~ .lh-clip) > .lh-md-btn { flex-basis: clamp(var(--ls-tap), calc((100% - 76px) / 4.7), 52px); }
+/* 375 这样的窄手机：44 宽放不下 4 个多，改露 3 个多 */
+@media (max-width: 385px) { .ls-compact .lh-record-foot .lh-md-tools:has(~ .lh-clip) > .lh-md-btn { flex-basis: max(var(--ls-tap), calc((100% - 76px) / 3.7)); } }
 .ls-compact .lh-record-foot::after { content: ""; order: 1; flex-basis: 100%; height: 0; }
 .ls-compact .lh-record-foot > .ls-btn-text { order: 2; margin-left: auto; }
 .ls-compact .lh-record-foot > :is(.ls-btn, .ls-btn-primary, .lh-chat-prompt) { order: 3; }
@@ -813,6 +828,8 @@ body.ls-kb-open.ls-compact .lh-capture-modal .modal-header { margin-bottom: 8px;
 /* 设置页：AI、日历、例行三组的上半块和开始弹窗同一份（stepParts），左右留白对齐 Obsidian 设置行，和下面的行之间一道细线 */
 .lh-settings .lh-set-step { display: flex; flex-direction: column; gap: 8px; padding: 16px 24px; border-bottom: 1px solid var(--background-modifier-border); }
 .lh-settings .lh-set-step:last-child { border-bottom: 0; }
+/* 组里面的小标题（AI 下的「自动」）：和下面的设置行对齐，不贴着上面的分隔线 */
+.lh-settings .setting-items > .setting-item-heading { padding: 16px 20px 8px; }
 .lh-settings .lh-set-step .lh-wizard-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .lh-settings .lh-set-step .lh-step-row .ls-btn-text + .ls-btn-text { margin-left: 4px; }
 .lh-start-wizard .lh-wizard-custom { flex-direction: column; }

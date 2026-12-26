@@ -185,16 +185,15 @@ export class RoutineEditor extends DraftModal {
     this.foldRows(rows, habit ? "habit" : "reminder", list, (rows, r) => this.row(rows, r));
   }
 
-  /** 顶部添加区，两行：名字 / 多久一次（习惯是「每天」）+ 几点 + 添加 */
+  /** 顶部添加区，两行：名字 / 多久一次（只有提醒有）+ 几点 + 添加 */
   private addRow(parent: HTMLElement, habit: boolean) {
     const add = parent.createDiv({ cls: "lh-ed-add" });
     const name = add.createEl("input", { cls: "lh-ed-name", attr: { type: "text", placeholder: habit ? "新习惯，如：喝水" : "新提醒，如：洗毛巾", enterkeyhint: "done", "aria-label": habit ? "习惯名" : "提醒名" } });
     let cadence: Cadence = { interval: 7 };
     const fields = add.createDiv({ cls: "lh-ed-add-fields" });
-    const every = fields.createDiv({ cls: "lh-ed-every" });
-    if (habit) every.createSpan({ cls: "lh-label", text: "每天" });
-    else {
-      const btn = every.createEl("button", { cls: "ls-btn lh-ed-cadence", text: cadenceText(cadence), attr: { type: "button", "aria-haspopup": "dialog", "aria-label": "多久一次" } });
+    // 习惯都是每天，不写也不能改；提醒才有「多久一次」
+    if (!habit) {
+      const btn = fields.createDiv({ cls: "lh-ed-every" }).createEl("button", { cls: "ls-btn lh-ed-cadence", text: cadenceText(cadence), attr: { type: "button", "aria-haspopup": "dialog", "aria-label": "多久一次" } });
       btn.onclick = () => cadencePop(btn, cadence, MIN_REMINDER_INTERVAL, (c) => {
         if (c.weekdays?.length === 7) {
           new Notice("每天的事请建成习惯");
@@ -289,9 +288,8 @@ export class RoutineEditor extends DraftModal {
     const nameEl = row.createEl("input", { cls: "lh-ed-rname", attr: { type: "text", value: r.name, "aria-label": "名字" } });
     // 控件组：宽屏跟在名字后面，窄屏整体折到第二行（删除按钮留在第一行最右）
     const controls = row.createDiv({ cls: "lh-ed-controls" });
-    // 习惯写「每天」；提醒是一个「多久一次」按钮（每 n 天 / 周三、周六），点开小浮层改。后面是几点（选填）：只填开始是细线，填起止是带勾时间块
-    if (r.habit) controls.createDiv({ cls: "lh-ed-step lh-ed-daily", text: "每天" });
-    else {
+    // 习惯都是每天，不写；提醒是一个「多久一次」按钮（每 n 天 / 周三、周六），点开小浮层改。后面是几点（选填）：只填开始是细线，填起止是带勾时间块
+    if (!r.habit) {
       const btn = controls.createEl("button", { cls: "ls-btn lh-ed-cadence", text: cadenceLabel(r), attr: { type: "button", "aria-haspopup": "dialog", "aria-label": `多久一次：${r.name}` } });
       let changed = false;
       btn.onclick = () => cadencePop(btn, r.weekdays ? { weekdays: r.weekdays } : { interval: r.interval }, minInterval(r),

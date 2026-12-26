@@ -77,6 +77,8 @@ export interface LoadReport {
   /** 触发了没有，和判定依据 */
   triggered: boolean;
   reasons: string[];
+  /** 判定依据的种类，主页图下面写成一句话（view.ts loadNote）：积压到了提醒线、积压是近 8 周最高、心情偏低 */
+  causes: ("cold" | "top" | "mood")[];
   /** 触发了、而且上周没有选「没用」：这次回顾要问 */
   ask: boolean;
   muted: boolean;
@@ -166,18 +168,19 @@ export function computeLoad(inp: LoadInput): LoadReport {
 
   const th = parseLoadThresholds(inp.log);
   const reasons: string[] = [];
+  const causes: LoadReport["causes"] = [];
   let triggered = false;
   if (prior.length < 4) {
-    if (now.backlog >= th.cold) { triggered = true; reasons.push(`冷启动（有积压记录的周 ${prior.length} 周，不满 4 周）：积压 ${now.backlog} ≥ ${th.cold}`); }
+    if (now.backlog >= th.cold) { triggered = true; causes.push("cold"); reasons.push(`冷启动（有积压记录的周 ${prior.length} 周，不满 4 周）：积压 ${now.backlog} ≥ ${th.cold}`); }
   } else {
     const top = Math.max(...prior.map((w) => w.backlog));
-    if (now.backlog >= top && now.backlog >= th.floor) { triggered = true; reasons.push(`积压异常：${now.backlog} ≥ 前 8 周最高 ${top}，并且 ≥ ${th.floor}`); }
+    if (now.backlog >= top && now.backlog >= th.floor) { triggered = true; causes.push("top"); reasons.push(`积压异常：${now.backlog} ≥ 前 8 周最高 ${top}，并且 ≥ ${th.floor}`); }
   }
   const baseMoods = moodOf(addDays(thisMonday, -56), addDays(thisMonday, -1));
   const base = baseMoods.length >= 28 ? { mean: mean(baseMoods), std: std(baseMoods), days: baseMoods.length } : null;
   if (base && now.moodDays >= 4 && now.mood !== null && now.backlog >= 1) {
     const gap = Math.max(0.5, base.std);
-    if (base.mean - now.mood >= gap - EPS) { triggered = true; reasons.push(`心情偏低：本周均值 ${now.mood.toFixed(2)}，比基线 ${base.mean.toFixed(2)} 低 ${(base.mean - now.mood).toFixed(2)} ≥ ${gap.toFixed(2)}，积压 ${now.backlog} ≥ 1`); }
+    if (base.mean - now.mood >= gap - EPS) { triggered = true; causes.push("mood"); reasons.push(`心情偏低：本周均值 ${now.mood.toFixed(2)}，比基线 ${base.mean.toFixed(2)} 低 ${(base.mean - now.mood).toFixed(2)} ≥ ${gap.toFixed(2)}，积压 ${now.backlog} ≥ 1`); }
   }
 
   const from = series[0].monday, inWindow = (d: string | null) => d !== null && d.length === 10 && d >= from && d <= today;
@@ -187,7 +190,7 @@ export function computeLoad(inp: LoadInput): LoadReport {
 
   const log = parseLoadLog(inp.log);
   const muted = log.get(isoWeek(addDays(thisMonday, -7)))?.useful === false;
-  return { week: now.week, now, base, triggered, reasons, ask: triggered && !muted, muted: triggered && muted, series, hasData };
+  return { week: now.week, now, base, triggered, reasons, causes, ask: triggered && !muted, muted: triggered && muted, series, hasData };
 }
 
 const f2 = (n: number) => n.toFixed(2);

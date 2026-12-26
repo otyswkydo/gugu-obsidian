@@ -49,6 +49,8 @@
 .lh-home .lh-col.lh-col-works .lh-works-bar .ls-btn-text { width: 100%; min-width: 0; height: 36px; min-height: 36px; border: 0; background-color: var(--ls-sunk); box-shadow: none; color: var(--ls-ink); font-size: var(--ls-fs-1); }
 .lh-home .lh-col.lh-col-works .lh-works-bar .dropdown { padding-inline: 14px 26px; background-position: right 8px center; }
 
+/* 想法、追问并排：卡头带不带按钮都一样高，标题对齐 */
+.lh-home:not(.is-narrow) :is(.lh-col-ideas, .lh-col-qa) > .lh-col-head { min-height: 36px; }
 /* 主题气泡：单色极简圆，选中实黑反白 */
 .lh-home .lh-col-topics .lh-bubble-chart { position: relative; }
 .lh-home .lh-col-topics .lh-bubbles { overflow: visible; display: block; width: 100%; aspect-ratio: 16 / 10; touch-action: none; user-select: none; }

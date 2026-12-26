@@ -131,10 +131,7 @@
 .lh-home .lh-tl-hour { font-size: var(--ls-fs-0); color: var(--ls-ink-3); }
 .lh-home .lh-tl-col { border-left-color: var(--ls-ring); background-image: repeating-linear-gradient(to bottom, var(--ls-ring) 0 1px, transparent 1px var(--hour-height)); }
 .lh-home .lh-tl-col.is-over { background-color: var(--ls-sunk-soft); }
-.lh-home .lh-planner:not(.is-week) .lh-tl-col > :is(.lh-blk, .lh-busy) {
-  left: calc((100% - var(--routine-lane)) * var(--block-start, 0) + 8px);
-  right: calc(var(--routine-lane) + (100% - var(--routine-lane)) * var(--block-end, 0) + 8px);
-}
+.lh-home .lh-planner:not(.is-week) .lh-tl-col > :is(.lh-blk, .lh-busy, .lh-tl-fold) { --edge: 8px; --nest: 16px; --words-end: 10px; }
 .lh-home .lh-cal-preview { border-color: var(--ls-mark); background: var(--ls-sunk-soft); color: var(--ls-ink); border-radius: var(--ls-radius-m); }
 
 /* 全天条（无内容时不渲染；浅底细边胶囊，按来源上色） */
@@ -152,6 +149,8 @@
 .lh-home .lh-allday-more { justify-self: start; height: 24px; min-height: 24px; padding: 0 8px; margin: 0 2px; font-size: var(--ls-fs-1); line-height: 24px; }
 :is(.lh-home, .ls-surface) .lh-allday-pop-list { display: flex; flex-direction: column; gap: 4px; }
 :is(.lh-home, .ls-surface) .lh-allday-pop :is(.lh-allday-bar, .lh-month-bar) { margin: 0; height: auto; min-height: 28px; padding: 2px 10px; }
+/* 手机底部弹层里一行就是一个能点的日程 */
+:is(.lh-home, .ls-surface).lh-popup.lh-allday-pop.is-sheet :is(.lh-allday-bar, .lh-month-bar) { min-height: var(--ls-tap); }
 
 /* 虚线空档（只在日视图，今天和以后） */
 .lh-home .lh-open-slot {
@@ -169,22 +168,71 @@
 .lh-home .lh-open-slot:focus-visible { outline: 2px solid var(--ls-mark); outline-offset: 2px; }
 
 /* 时间块：浅底、细边、竖条都从 --ev 来 */
-.lh-home :is(.lh-blk, .lh-busy) {
+:is(.lh-home, .ls-surface) :is(.lh-blk, .lh-busy) {
   background: color-mix(in oklab, var(--ev, var(--ls-cat-slate)) var(--ls-ev-fill), var(--ls-card));
   border: 1px solid color-mix(in oklab, var(--ev, var(--ls-cat-slate)) 34%, transparent); box-shadow: none; color: var(--ls-ink);
 }
 .lh-home .lh-blk.is-rolled { border-style: dashed; }
+/* 叠在别的上面的：外面一圈底色描边，两块分得开；半透明的叠上去会透出下面的字，改成只淡字 */
+.lh-home .lh-tl-col > .is-stacked { box-shadow: 0 0 0 2px var(--ls-card); }
+.lh-home .lh-tl-col > .is-stacked:is(.is-sub, .is-rolled, .is-skipped) { opacity: 1; }
+.lh-home .lh-tl-col > .is-stacked:is(.is-sub, .is-rolled) > .lh-tl-text { opacity: .8; }
+.lh-home .lh-tl-col > .is-stacked.is-skipped > .lh-tl-text { opacity: .5; }
+/* 挤不下的收成「+N」 */
+.lh-home .lh-tl-col > button.lh-tl-fold {
+  position: absolute; display: flex; align-items: flex-start; justify-content: center; width: auto; padding: 4px 0;
+  border: 1px solid var(--ls-ring-strong); border-radius: var(--ls-radius-m); background: var(--ls-sunk-soft); box-shadow: 0 0 0 2px var(--ls-card);
+  color: var(--ls-ink); font-size: var(--ls-fs-1); font-weight: 600; line-height: 1.3; cursor: pointer;
+}
+.lh-home .lh-tl-col > button.lh-tl-fold:focus-visible { outline: 2px solid var(--ls-mark); outline-offset: 1px; }
+@media (hover: hover) { .lh-home .lh-tl-col > button.lh-tl-fold:hover { background: var(--ls-sunk); } }
+:is(.lh-home, .ls-surface).lh-tl-fold-pop:not(.is-sheet) { width: 260px; }
+:is(.lh-home, .ls-surface).lh-tl-fold-pop :is(.lh-blk, .lh-busy) { position: relative; min-height: 44px; margin-bottom: 4px; padding-block: 4px; justify-content: center; cursor: pointer; }
+:is(.lh-home, .ls-surface).lh-tl-fold-pop .lh-tl-text { flex-flow: column nowrap; gap: 1px; }
 .lh-home .lh-blk-title { font-weight: 600; }
 .lh-home .lh-blk-check svg { color: var(--ls-primary-ink); }
-.lh-home .lh-busy-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lh-home .lh-busy-text { flex: 1; min-width: 0; }
 :is(.lh-home, .ls-surface) .lh-cal-lock { display: inline-flex; flex: none; margin-inline-start: auto; color: var(--ls-ink-2); }
 :is(.lh-home, .ls-surface) .lh-cal-lock svg { width: 12px; height: 12px; }
-.lh-home .lh-planner.is-week :is(.lh-blk, .lh-busy) { padding-left: 14px; padding-right: 6px; }
+.lh-home .lh-planner.is-week :is(.lh-blk, .lh-busy) { padding-left: 14px; }
 .lh-home .lh-planner.is-week :is(.lh-blk, .lh-busy)::before { left: 5px; }
 .lh-home .lh-planner.is-week :is(.lh-busy, .lh-blk).is-compact :is(.lh-busy-meta, .lh-blk-meta) { display: none; }
 
+/* 左右错开后很窄的（手机周视图一格的一半、三分之一）：边距收紧，勾和锁收起来，地方全给名字；例行点块就是打勾，时间块点开能标做完 */
+.lh-home .lh-tl-col { container: tl-col / inline-size; }
+@container tl-col (max-width: 960px) { .lh-home .lh-tl-col > .is-sliver :is(.lh-busy-src, .lh-blk-src) { display: none; } }
+@container tl-col (max-width: 440px) {
+  .lh-home .lh-planner .lh-tl-col > :is(.lh-blk, .lh-busy):is(.is-half, .is-third, .is-sliver) { --words-end: 4px; }
+  .lh-home .lh-tl-col > :is(.is-half, .is-third, .is-sliver) :is(.lh-busy-src, .lh-blk-src) { display: none; }
+}
+@container tl-col (max-width: 160px) { .lh-home .lh-tl-col > .is-half :is(.lh-blk-check, .lh-cal-lock) { display: none; } }
+@container tl-col (max-width: 128px) {
+  .lh-home .lh-planner .lh-tl-col > :is(.lh-blk, .lh-busy).is-half.is-half { padding-left: 9px; --words-end: 2px; }
+  .lh-home .lh-planner .lh-tl-col > .is-half.is-half::before { left: 3px; }
+  .lh-home .lh-tl-col > .is-half :is(.lh-blk-check, .lh-cal-lock) { display: none; }
+  .lh-home .lh-tl-col > .is-half.is-compact :is(.lh-blk-title, .lh-busy-text) { text-overflow: clip; }
+}
+@container tl-col (max-width: 178px) {
+  .lh-home .lh-planner .lh-tl-col > :is(.lh-blk, .lh-busy).is-half.is-beside-routine.is-half.is-beside-routine { padding-left: 9px; --words-end: 2px; }
+  .lh-home .lh-planner .lh-tl-col > .is-half.is-beside-routine.is-half.is-beside-routine::before { left: 3px; }
+  .lh-home .lh-tl-col > .is-half.is-beside-routine :is(.lh-blk-check, .lh-cal-lock) { display: none; }
+  .lh-home .lh-tl-col > .is-half.is-beside-routine.is-compact :is(.lh-blk-title, .lh-busy-text) { text-overflow: clip; }
+}
+@container tl-col (max-width: 192px) {
+  .lh-home .lh-planner .lh-tl-col > :is(.lh-blk, .lh-busy).is-third.is-third { padding-left: 9px; --words-end: 2px; }
+  .lh-home .lh-planner .lh-tl-col > .is-third.is-third::before { left: 3px; }
+  .lh-home .lh-tl-col > .is-third :is(.lh-blk-check, .lh-cal-lock) { display: none; }
+  .lh-home .lh-tl-col > .is-third.is-compact :is(.lh-blk-title, .lh-busy-text) { text-overflow: clip; }
+}
+@container tl-col (max-width: 384px) {
+  .lh-home .lh-planner .lh-tl-col > :is(.lh-blk, .lh-busy).is-sliver.is-sliver { padding-left: 9px; --words-end: 2px; }
+  .lh-home .lh-planner .lh-tl-col > .is-sliver.is-sliver::before { left: 3px; }
+  .lh-home .lh-tl-col > .is-sliver :is(.lh-blk-check, .lh-cal-lock) { display: none; }
+  .lh-home .lh-tl-col > .is-sliver.is-compact :is(.lh-blk-title, .lh-busy-text) { text-overflow: clip; }
+}
+
 /* 现在线：陶土色线 + 左端圆点 */
-.lh-home .lh-tl-now { height: 1.5px; background: var(--ls-accent); z-index: 4; }
+.lh-home .lh-tl-now { height: 1.5px; background: var(--ls-accent); z-index: 50; }
 .lh-home .lh-tl-now::before { content: ""; position: absolute; left: -4px; top: -3px; width: 8px; height: 8px; border-radius: 50%; background: var(--ls-accent); }
 
 /* 拖拽源占位与跳过提醒 */
@@ -193,6 +241,18 @@
 .lh-home .lh-tl-col > :is(.lh-blk, .lh-busy).is-dragging::before { display: none; }
 .lh-home .lh-tl-col > .is-dragging > * { visibility: hidden; }
 .lh-home .lh-busy.is-sub { opacity: .82; }
+/* 周视图同一时刻 3 个以上提醒：一个加「+2」。列再窄这两块也要放得下，旁边的事多让一点 */
+.lh-home .lh-tl-col.has-routines:has(> .lh-dot-row.has-more) > .is-beside-routine { --routine-lane: clamp(54px, 28%, 94px); }
+/* 窄列里左右错开的事旁边：提醒并成一个「+N」，宽度和 timelineBlocks.ts 的 TIGHT_LANE 一致 */
+.lh-home .lh-planner .lh-tl-col.has-routines > .is-beside-routine.is-tight.is-tight.is-tight { --routine-lane: 30px; }
+.lh-home .lh-dot-row.has-more { max-width: calc(clamp(54px, 28%, 94px) - 4px); }
+.lh-home .lh-dot-row.is-tight.is-tight { max-width: 28px; }
+.lh-home .lh-dot-row.has-more > .lh-dot { padding-inline: 5px; }
+.lh-home .lh-dot-row.has-more > button.lh-dot-more { position: relative; flex: none; width: auto; height: auto; min-height: 0; border: 0; overflow: visible; font-weight: 600; }
+.lh-home .lh-dot-row.has-more > button.lh-dot-more::after { content: ""; position: absolute; inset: -13px -4px -13px 0; }
+.lh-home .lh-dot-row.has-more > button.lh-dot-more:focus-visible { outline: 2px solid var(--ls-mark); outline-offset: 1px; }
+@media (hover: hover) { .lh-home .lh-dot-row.has-more > button.lh-dot-more:hover { background: var(--ls-sunk); } }
+:is(.lh-home, .ls-surface).lh-dot-pop:not(.is-sheet) { width: 240px; }
 .lh-home :is(.lh-blk.is-routine, .lh-dot, .lh-chip).is-skipped { opacity: .45; }
 .lh-home :is(.lh-blk.is-routine, .lh-dot, .lh-chip).is-skipped:is(:hover, :focus-within, :focus-visible) { opacity: .8; }
 

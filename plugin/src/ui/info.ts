@@ -1,14 +1,25 @@
 // ① 提示气泡和空状态（界面规则「全局」；空状态结构参考 shadcn/ui Empty，MIT）：
 // 必要的解释收进 ①，默认不显示；空状态一句话 + 最多一个操作按钮（可带居中图标媒质）。
 import { setIcon } from "obsidian";
+import { enter, leave } from "./leave";
 import { popup } from "./popup";
 
 /** ① 按钮：点开才看到说明，再点或点别处关掉（手机也能用，不靠悬停） */
 export function infoTip(parent: HTMLElement, text: string, label = "说明") {
   const btn = parent.createEl("button", { cls: "ls-btn-icon lh-info", attr: { type: "button", "aria-label": label, "aria-haspopup": "dialog", "aria-expanded": "false" } });
   setIcon(btn, "info");
+  let inline: HTMLElement | null = null;
   btn.onclick = (e) => {
     e.stopPropagation();
+    // 本来就在浮层里：再开一个会把这一个关掉，就在这一行下面展开
+    if (btn.closest(".lh-popup")) {
+      const shown = inline?.isConnected ? inline : null;
+      btn.setAttribute("aria-expanded", String(!shown));
+      if (shown) return void leave(shown).then(() => shown.remove());
+      inline = createDiv({ cls: "lh-meta lh-info-inline", text });
+      parent.after(inline);
+      return enter(inline);
+    }
     popup(btn, "lh-info-pop", label, (el) => void el.createDiv({ text }));
   };
   return btn;

@@ -260,7 +260,9 @@ function glossaryBody(body: HTMLElement, terms: GlossTerm[], focus?: string) {
 function settingsBody(body: HTMLElement) {
   for (const s of SETTINGS_HELP) {
     const section = body.createDiv({ cls: "lh-guide-set" });
-    const toggle = section.createEl("button", { text: s.title, attr: { type: "button", "aria-expanded": "false" } });
+    const toggle = section.createEl("button", { attr: { type: "button", "aria-expanded": "false" } });
+    setIcon(toggle.createSpan({ cls: "lh-guide-set-ic", attr: { "aria-hidden": "true" } }), "chevron-right");
+    toggle.createSpan({ text: s.title });
     const content = section.createDiv({ cls: "lh-guide-set-content", attr: { hidden: "" } });
     toggle.onclick = () => {
       content.hidden = !content.hidden;

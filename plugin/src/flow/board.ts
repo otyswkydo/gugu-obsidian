@@ -6,7 +6,7 @@ import { linkTarget } from "../frontmatter";
 import { P, re } from "../paths";
 import { ARCHIVED, isCardFolder, cleanName, poolStep, type Flow, type Fm, type Transition } from "./flowfile";
 import { daysInStep, isStuck } from "./stats";
-import { diffDays, cnDate, normDue } from "../day";
+import { diffDays, shortDate, normDue } from "../day";
 import { assessOf, shelved, type LoadedCard } from "./card";
 import { navBlockFor, stripNavBlock, withNavBlock } from "./navpage";
 import { formatRelatedSection, type RelatedAsset } from "../related";
@@ -49,12 +49,14 @@ export function dropAction(flow: Flow, card: LoadedCard, to: string): Drop {
 }
 
 export interface Face {
-  /** 属性小标签（原型）：课程、分组、领域，截止「12月5日截止」（有值才显示），字数「3000 字」，搁置、池子里的「可做」（标题只写题目，这些不进标题） */
+  /** 属性小标签（原型）：课程、分组、领域，截止「12/5 截止」（有值才显示），字数「3000 字」，搁置、池子里的「可做」（标题只写题目，这些不进标题） */
   chips: string[];
   /** 截止在今天起 7 天内（含今天）且还没做完：橙色「临近截止」标签 */
   soon: boolean;
   /** 「在这一步 3 天」（池子里没进过流转的卡从记下那天算起）；卡住时旁边多一个「卡住」标签 */
   when: string;
+  /** 同一个意思，表格里用：列名已经写了「在这一步」，只写「3 天」「今天」 */
+  stay: string;
   stuck: boolean;
   /** 两行摘要（属性 摘要:，没有就用正文第一段；标记块不算） */
   summary: string;
@@ -112,7 +114,7 @@ export function cardFace(flow: Flow, c: LoadedCard, trans: Transition[], today: 
   const due = fm["截止"]?.trim() ?? "";
   if (due) {
     const date = normDue(due);
-    const label = date ? (date.length === 7 ? `${+date.slice(5)}月` : cnDate(date)) : due;
+    const label = date ? (date.length === 7 ? `${+date.slice(5)}月` : `${shortDate(date, today)} `) : due;
     chips.push(`${label}截止`);
   }
   const words = fm["字数"]?.trim();
@@ -126,9 +128,10 @@ export function cardFace(flow: Flow, c: LoadedCard, trans: Transition[], today: 
   if (!entered && /^\d{4}-\d{2}-\d{2}/.test(day)) days = Math.max(0, diffDays(today, day.slice(0, 10)));
   const stuck = !pool && !off && !legacyDone(c) && isStuck(flow.beat, days);
   const when = days ? `在这一步 ${days} 天` : pool ? "" : "今天到这一步";
+  const stay = days ? `${days} 天` : pool ? "" : "今天";
   const summary = (fm["摘要"] || firstParagraph(c.nav.text)).slice(0, 120);
   const soon = isSoon(due, today) && !off && !legacyDone(c);
-  return { chips, soon, when, stuck, summary };
+  return { chips, soon, when, stay, stuck, summary };
 }
 
 /** 卡住的张数 */

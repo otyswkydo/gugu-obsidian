@@ -5,7 +5,7 @@
 .lh-home .lh-pf3 { position: relative; display: flex; flex-direction: column; gap: 16px; max-width: none; align-items: stretch; }
 .lh-home .lh-pf3.is-empty { max-width: 1400px; width: 100%; margin: 0 auto; }
 .lh-home .lh-pf3 .lh-pf-page-title { margin: 0; }
-.lh-home.is-narrow .lh-pf3:not(.is-empty) .lh-pf-page-title { display: none; }
+.lh-home.is-narrow .lh-pf3 .lh-pf-page-title { display: none; }
 .lh-home .lh-pf3 .lh-pf-empty { padding: 36px 24px; margin-bottom: 0; display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
 .lh-home.is-narrow .lh-pf3 .lh-pf-empty { padding: 24px 16px; }
 .lh-home .lh-pf3 .lh-pf-empty-art { width: 112px; color: var(--ls-ink); opacity: .6; }
@@ -43,7 +43,7 @@
 }
 .lh-home .lh-pf3 .lh-pf-colm {
   --tone-bg: var(--ls-sunk-soft); --tone-fg: var(--ls-ink-2);
-  flex: 0 0 clamp(230px, 32%, 290px); display: flex; flex-direction: column; gap: 10px; padding: 12px;
+  flex: 1 0 clamp(220px, 23%, 272px); max-width: 290px; display: flex; flex-direction: column; gap: 10px; padding: 12px;
   border-radius: var(--ls-radius-l); background: var(--tone-bg); scroll-snap-align: start; min-height: 120px;
 }
 /* 步骤列的颜色：底是浅色（主题色和卡片色对半），列名和数字用同色的深字 */
@@ -100,7 +100,14 @@
 .lh-home.is-narrow .lh-pf3 .lh-pf-dots { display: flex; }
 
 /* 表格 */
-.lh-home .lh-pf3 .lh-pf-table-wrap { overflow-x: auto; border-radius: var(--ls-radius-l); background: var(--ls-card); box-shadow: var(--ls-soft-shadow); }
+.lh-home .lh-pf3 .lh-pf-table-card { overflow: hidden; border-radius: var(--ls-radius-l); background: var(--ls-card); box-shadow: var(--ls-soft-shadow); }
+.lh-home .lh-pf3 .lh-pf-table-wrap { overflow-x: auto; }
+/* 手机上放不下、横着滑：右边渐隐提示后面还有；最后留出和渐隐一样宽的空白，滑到头不挡字 */
+.lh-home.is-narrow .lh-pf3 .lh-pf-table-wrap {
+  padding-inline-end: 20px;
+  -webkit-mask-image: linear-gradient(90deg, black calc(100% - 28px), transparent);
+  mask-image: linear-gradient(90deg, black calc(100% - 28px), transparent);
+}
 .lh-home .lh-pf3 .lh-pf-table { width: 100%; border-collapse: collapse; font-size: var(--ls-fs-2); }
 .lh-home .lh-pf3 .lh-pf-table th { text-align: left; font-weight: 600; font-size: var(--ls-fs-1); color: var(--ls-ink-2); padding: 8px 12px; border-bottom: 1px solid var(--ls-ring); white-space: nowrap; }
 .lh-home .lh-pf3 .lh-pf-table td { padding: 8px 12px; border-top: 1px solid var(--ls-ring); vertical-align: top; }
@@ -108,12 +115,13 @@
 .lh-home .lh-pf3 .lh-pf-table tbody tr:hover { background: var(--ls-sunk); }
 .lh-home .lh-pf3 .lh-pf-td-name { font-weight: 600; white-space: nowrap; }
 .lh-home .lh-pf3 .lh-pf-td-sum { color: var(--ls-ink-2); min-width: 200px; }
+.lh-home .lh-pf3 .lh-pf-table .lh-pf-tag, .lh-home .lh-pf3 .lh-pf-table .lh-meta { white-space: nowrap; }
 .lh-home .lh-pf3 .lh-pf-table .lh-pf-tag { flex: none; color: var(--ls-ink-2); }
 .lh-home .lh-pf3 .lh-pf-table .is-late, .lh-home .lh-pf3 .lh-pf-table tr.is-stuck .lh-pf-td-name { color: var(--ls-red-fg); }
 
 /* 手机宽度：一屏一列（85%），吸附 */
 .lh-home.is-narrow .lh-pf3 .lh-pf-board { gap: 12px; scroll-snap-type: x mandatory; }
-.lh-home.is-narrow .lh-pf3 .lh-pf-colm { flex-basis: 85%; scroll-snap-align: start; }
+.lh-home.is-narrow .lh-pf3 .lh-pf-colm { flex: 0 0 85%; max-width: none; scroll-snap-align: start; }
 
 /* 长按卡片的「挪到」菜单（挂在 body 上） */
 .lh-pf-move-menu {

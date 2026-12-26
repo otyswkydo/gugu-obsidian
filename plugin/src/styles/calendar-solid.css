@@ -1,0 +1,65 @@
+/* 日历样式「色块」（设置 → 日历 → 日历样式，body 上的 ls-cal-solid，modules/calendar/skin.ts）：整块铺满来源色。
+   没有这个类就是「淡色」：浅底加竖条，写在 legacy.css、calendar.css。两种样式同一份画法，这里只盖铺色，不改排法；
+   改日历的结构改那两个文件，这里不用跟。颜色全从 palette.css 来（--ev-*）。 */
+
+/* 时间块：去掉竖条，左边距收回来。不限在主页里，拖动影子挂在 body 上 */
+.ls-cal-solid :is(.lh-blk, .lh-busy) { padding-left: 10px; background: var(--ev-bg); border-color: var(--ev-bd); color: var(--ev-fg); }
+.ls-cal-solid :is(.lh-blk, .lh-busy)::before { display: none; }
+.ls-cal-solid .lh-busy.kind-apple { padding-left: 10px; }
+.ls-cal-solid .lh-home .lh-planner.is-week :is(.lh-blk, .lh-busy) { padding-left: 8px; }
+.ls-cal-solid :is(.lh-blk-meta, .lh-blk-src, .lh-busy-meta, .lh-busy-time, .lh-busy-src) { color: var(--ev-fg2); }
+.ls-cal-solid .lh-blk.is-done .lh-blk-title { color: var(--ev-fg2); }
+.ls-cal-solid .lh-blk .lh-blk-size { background: var(--ev-pill) !important; color: var(--ev-fg); }
+.ls-cal-solid .lh-blk-roll { color: var(--ev-roll); }
+.ls-cal-solid .lh-blk-resize::after { background: color-mix(in srgb, var(--ev-fg) 40%, transparent); }
+.ls-cal-solid .lh-blk .ls-check.is-compact { border-color: var(--ev-mark) !important; color: var(--ev-bg); }
+.ls-cal-solid .lh-blk .ls-check.is-compact[data-state="checked"] { background: var(--ev-fg) !important; border-color: var(--ev-fg) !important; }
+.ls-cal-solid .lh-blk .lh-blk-check svg { color: var(--ev-bg); }
+/* 焦点框画在块里面，用这块的字色，深底浅底上都看得见 */
+.ls-cal-solid .lh-tl-col > :is(.lh-blk, .lh-busy):focus-visible { outline: 2px solid var(--ev-fg); outline-offset: -4px; }
+
+/* 状态不靠变淡，字才看得清。只读：细斜纹加锁；顺延：里面一圈虚线；没做的例行：灰底虚线边、细字 */
+.ls-cal-solid.ls-cal-solid.ls-cal-solid :is(.lh-blk, .lh-busy, .lh-chip):is(.is-sub, .is-rolled, .is-skipped) { opacity: 1; }
+.ls-cal-solid .lh-home .lh-tl-col > .is-stacked:is(.is-sub, .is-rolled, .is-skipped) > .lh-tl-text { opacity: 1; }
+.ls-cal-solid :is(.lh-home, .ls-surface) :is(.lh-busy, .lh-allday-bar, .lh-month-bar, .lh-chip).is-sub { background-image: repeating-linear-gradient(-45deg, transparent 0 8px, var(--ev-stripe) 8px 9.5px); }
+.ls-cal-solid .lh-blk.is-rolled:not(.is-dragging) { border-style: solid; }
+.ls-cal-solid .lh-home .lh-blk.is-rolled:not(.is-dragging) { border-style: solid; }
+.ls-cal-solid .lh-blk.is-rolled:not(:focus-visible, .is-dragging) { outline: 1.5px dashed var(--ev-mark); outline-offset: -3.5px; }
+.ls-cal-solid .lh-blk.is-skipped { border: 1.5px dashed var(--ev-bd); }
+.ls-cal-solid .lh-home .lh-blk.is-skipped .lh-blk-title { font-weight: 400; }
+.ls-cal-solid .lh-blk.is-skipped .ls-check.is-compact { border-style: dashed !important; }
+
+/* 很窄的块：没有竖条，边距再收一点 */
+@container tl-col (max-width: 128px) { .ls-cal-solid .lh-home .lh-planner .lh-tl-col > :is(.lh-blk, .lh-busy).is-half.is-half { padding-left: 6px; } }
+@container tl-col (max-width: 178px) { .ls-cal-solid .lh-home .lh-planner .lh-tl-col > :is(.lh-blk, .lh-busy).is-half.is-beside-routine.is-half.is-beside-routine { padding-left: 6px; } }
+@container tl-col (max-width: 192px) { .ls-cal-solid .lh-home .lh-planner .lh-tl-col > :is(.lh-blk, .lh-busy).is-third.is-third { padding-left: 6px; } }
+@container tl-col (max-width: 384px) { .ls-cal-solid .lh-home .lh-planner .lh-tl-col > :is(.lh-blk, .lh-busy).is-sliver.is-sliver { padding-left: 6px; } }
+
+/* 全天条、月视图的跨天条、锁、待排的竖条、「+N」 */
+.ls-cal-solid :is(.lh-home, .ls-surface) :is(.lh-allday-bar, .lh-month-bar) { background-color: var(--ev-bg); box-shadow: inset 0 0 0 1px var(--ev-bd); color: var(--ev-fg); }
+.ls-cal-solid :is(.lh-home, .ls-surface) .lh-cal-lock { color: var(--ev-fg2); }
+.ls-cal-solid .lh-pi::before { background: var(--ev-bg); box-shadow: inset 0 0 0 .5px var(--ev-bd); }
+.ls-cal-solid .lh-home .lh-tl-col > button.lh-tl-fold { border-color: var(--ls-ring-hover); background: var(--ls-sunk); }
+@media (hover: hover) { .ls-cal-solid .lh-home .lh-tl-col > button.lh-tl-fold:hover { border-color: var(--ls-ink); } }
+.ls-cal-solid :is(.lh-home, .ls-surface).lh-allday-pop :is(.lh-allday-bar, .lh-month-bar) { margin: 0; height: auto; min-height: 28px; padding: 2px 10px; }
+/* 现在线：外面一圈卡片底色，压在深色块上也看得清 */
+.ls-cal-solid .lh-home .lh-tl-now { box-shadow: 0 0 0 1.5px var(--ls-card); }
+.ls-cal-solid .lh-home .lh-tl-now::before { box-shadow: 0 0 0 1.5px var(--ls-card); }
+
+/* 月视图：单天的小块、点日期的浮层、手机上月格下面的列表都铺实底 */
+.ls-cal-solid :is(.lh-home, .ls-surface) .lh-chip { background-color: var(--ev-bg); box-shadow: inset 0 0 0 1px var(--ev-bd); color: var(--ev-fg); }
+.ls-cal-solid :is(.lh-home, .ls-surface) .lh-chip::before { display: none; }
+.ls-cal-solid :is(.lh-home, .ls-surface) .lh-chip.is-done .lh-chip-text { color: var(--ev-fg2); text-decoration: line-through; }
+.ls-cal-solid :is(.lh-home, .ls-surface) .lh-chip.is-skipped { box-shadow: none; outline: 1px dashed var(--ev-bd); outline-offset: -1px; }
+.ls-cal-solid .lh-home .lh-month .lh-chip { padding-left: 6px; }
+.ls-cal-solid :is(.lh-home, .ls-surface).lh-month-pop .lh-chip { display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: var(--ls-radius-s); font-size: var(--ls-fs-1); }
+.ls-cal-solid :is(.lh-home, .ls-surface).lh-month-pop .lh-chip-text { white-space: normal; }
+.ls-cal-solid :is(.lh-home, .ls-surface).lh-month-pop.is-sheet .lh-chip { padding: 6px 12px; }
+.ls-cal-solid .lh-home .lh-month-detail-list .lh-chip { margin-bottom: 4px; padding: 8px 12px; border-radius: var(--ls-radius-m); background-color: var(--ev-bg); color: var(--ev-fg); }
+.ls-cal-solid .lh-home .lh-month-detail-list .lh-chip + .lh-chip { border-top: 0; }
+.ls-cal-solid .lh-home .lh-month-detail-list .lh-chip.is-done .lh-chip-text { color: var(--ev-fg2); }
+.ls-cal-solid .lh-home .lh-month-detail-list .lh-chip:focus-visible { outline: 2px solid var(--ev-fg); outline-offset: -4px; }
+.ls-cal-solid .lh-home .lh-month-dot { background: var(--ev-bg); box-shadow: 0 0 0 1px var(--ev-bd); }
+/* 别的月：格子沉一层、日期变灰；事情不变淡 */
+.ls-cal-solid .lh-home .lh-month-day.is-other { opacity: 1; background: var(--ls-sunk-soft); }
+.ls-cal-solid .lh-home .lh-month-day.is-other:not(.is-selected, .is-today) > .lh-month-num { color: var(--ls-ink-2); }

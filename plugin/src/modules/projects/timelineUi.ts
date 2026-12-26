@@ -87,7 +87,9 @@ export function drawTimeline(el: HTMLElement, r: Timeline, opts: { name: string;
     }
     if (row.due) {
       const tip = row.due.late ? `${row.due.label}，已逾期` : row.due.label;
-      const mark = t.createDiv({ cls: "lh-rm-due" + (row.due.late ? " is-late" : ""), attr: { role: "img", "aria-label": `${row.title} ${tip}` } });
+      // 今天线紧挨在右边时旗子画到左边，不压在线上
+      const near = r.today >= row.due.day && r.today - row.due.day < 3;
+      const mark = t.createDiv({ cls: "lh-rm-due" + (row.due.late ? " is-late" : "") + (near ? " is-near-now" : ""), attr: { role: "img", "aria-label": `${row.title} ${tip}` } });
       mark.style.left = `${x(row.due.day + 0.5)}%`;
       setIcon(mark.createSpan({ cls: "lh-rm-due-flag" }), "flag");
       tooltip(mark, tip);

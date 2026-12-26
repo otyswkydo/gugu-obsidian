@@ -1,13 +1,15 @@
 import { openFile, openPath } from "../../ui/open";
 import { TransientModal } from "../../ui/modal";
 import { disclosure } from "../../ui/disclosure";
-import { enter } from "../../ui/leave";
+import { pop } from "../../ui/leave";
+import { noticeButton } from "../../ui/noticeButton";
+import { editLine } from "../../blocks";
 import { snapList } from "../../ui/snapWindow";
 import { openAsk } from "../ask";
-import { labelSvg, tooltip, tooltipScope } from "../../ui/tooltip";
+import { hideTooltip, labelSvg, tooltip, tooltipScope } from "../../ui/tooltip";
 // 复盘页（复盘四块）：把每周回顾写的周报（整理/41 复盘/周报/YYYY-Www.md）画成四张卡片。
 //   计划和实际（每个项目：打算 → 实际，差得多时一句原因；进度条 = 这份的周末进度对上一份的）· 学到一条 · 调整（开始 / 停止 / 继续）
-//   · 下周最重要的 3 件（点文字按钮「排进下周」→ 项目的行动就在那一行加 ⏳（不加 🕐，可「撤销」），别的在 整理/21 日程/待办.md 加一条链回周报；到日历的待排里拖进时间块）。
+//   · 下周最重要的 3 件（点行尾的图标排进日历 → 项目的行动就在那一行加 ⏳（不加 🕐，通知里能「撤销」），待办里有的在那一条上加，都没有就在 整理/21 日程/待办.md 加一条链回周报；排好后图标点了去日历那天，从待排里拖进时间块）。
 //   这周的周报还没写：显示最近一份（「最近周报（Wnn）」）。顶部是每周回顾一条、需要处理时的提示条和一行小字链接（reportHead）。
 import type { Store } from "../../store";
 import { TFile, Platform, setIcon, type App } from "obsidian";
@@ -17,12 +19,14 @@ import { parseFrontmatter, unquote } from "../../frontmatter";
 import { readDeviceState } from "../../deviceState";
 import { popup } from "../../ui/popup";
 import { progressBar } from "../../ui/progress";
-import { isProjectFile, shortName, setScheduled, undoScheduled } from "../projects/projfile";
-import { projectService, type ProjectState } from "../projects/service";
+import { isProjectFile, setScheduled, undoScheduled, withScheduled } from "../projects/projfile";
+import { projectService } from "../projects/service";
 import { TODO_PATH, addTodo, parseTodos, removeTodo } from "../todo/todofile";
 import { confirmWeeklyReport } from "../todo/archive";
 import { Notice } from "obsidian";
 import { ADJUST_LABELS, REPORT_DIR, linkName, parseReport, progressOf, reportPath, type Report } from "./report";
+import { matchTop3, type Top3Match } from "./top3";
+import { openCalendarDay } from "../calendar";
 import { aiButton } from "../../ui/aiButton";
 import { parseTable } from "../routines/engine";
 import { parseJoins, parseMonth } from "../routines/records";
@@ -42,9 +46,9 @@ import {
   triggerManualWeekly,
   type ReviewBarView,
 } from "./autoReview";
-import { ADJUST_TONE, CHART, backlogY, chartMax, historyGroups, moodSegments, moodY, overLine, weekTip, weekX } from "./view";
+import { ADJUST_TONE, CHART, backlogY, chartMax, historyGroups, loadNote, moodSegments, moodY, overLine, weekTip, weekX } from "./view";
 import { QUARTER_DIR } from "./cycle";
-import { addDays, weekStart, isoWeek, mondayOf, slashDate } from "../../day";
+import { addDays, weekStart, isoWeek, mondayOf, shortDate, slashDate } from "../../day";
 
 interface WeekData {
   monday: string;
@@ -124,7 +128,7 @@ const quarterDraft = (ctx: CardContext, quarter: string): Draft => {
 /**
  * 复盘页顶部：
  *   三格等宽并排（窄屏一列上下叠）：每周回顾｜季度回顾｜自检。
- *   每条左边标题在上、状态在下（只写一个），右边按钮区（可折行）；无进行中轮次且未完成时标题行右放 ⋯ →「现在出题」。
+ *   每条左边标题在上、状态在下（只写一个），右边按钮区（可折行）；无进行中轮次且未完成时按钮区左边放 ⋯ →「现在出题」。
  *   主按钮只给优先级最高的第一个要处理动作（草稿确认 > 每周继续 > 季度继续 > 自检继续），其余全用次按钮。
  *   下面是周报标题（草稿挂「草稿」标签）和右边的「系统总结」「历次报告」。
  * 每条的标题是 .lh-rp-k、外层是 .lh-rp-cell：指南按标题找它高亮（src/guide/ui.ts findCard）。
@@ -167,8 +171,10 @@ async function reportHead(el: HTMLElement, ctx: CardContext, d: WeekData) {
     } else {
       top.createSpan({ cls: "lh-rp-k", text: title });
     }
+    text.createSpan({ cls: "lh-rp-bar-status", text: view.status });
+    // 和右边的按钮同一条中线
     if ((view.showMore && opts.onMoreNow) || opts.onMoreMenu) {
-      const more = top.createEl("button", { cls: "ls-btn-icon lh-rp-more", attr: { type: "button", "aria-label": `${title}更多`, "aria-haspopup": "dialog" } });
+      const more = b.createEl("button", { cls: "ls-btn-icon lh-rp-more", attr: { type: "button", "aria-label": `${title}更多`, "aria-haspopup": "dialog" } });
       setIcon(more, "more-horizontal");
       tooltip(more, "更多");
       more.onclick = () => popup(more, "lh-oq-pop", "更多", (box, close) => {
@@ -183,7 +189,6 @@ async function reportHead(el: HTMLElement, ctx: CardContext, d: WeekData) {
         };
       });
     }
-    text.createSpan({ cls: "lh-rp-bar-status", text: view.status });
     return b.createDiv({ cls: "lh-btns" });
   };
 
@@ -265,7 +270,7 @@ async function reportHead(el: HTMLElement, ctx: CardContext, d: WeekData) {
   // 3. 自检
   const sr = makeBar("自检", selfcheckBar, {
     onMoreMenu: (box, close) => {
-      const local = box.createEl("button", { cls: "ls-btn-text", text: "本地检查", attr: { type: "button" } });
+      const local = box.createEl("button", { cls: "ls-btn-text", text: "本地自检", attr: { type: "button" } });
       local.onclick = () => {
         close();
         new SelfcheckLocalModal(ctx.app, ctx.store, ctx.today, "all").open();
@@ -312,11 +317,11 @@ function historyLink(el: HTMLElement, ctx: CardContext, d: WeekData) {
   const b = el.createEl("button", { cls: "lh-review-history-link ls-btn-text", attr: { type: "button" } });
   setIcon(b.createSpan({ cls: "lh-review-history-ic" }), "history");
   b.createSpan({ text: "历次报告" });
-  b.onclick = () => new HistoryModal(ctx.app, d.reports).open(b);
+  b.onclick = () => new HistoryModal(ctx.app, d.reports, ctx.today).open(b);
 }
 
 class HistoryModal extends TransientModal {
-  constructor(app: App, private files: TFile[]) {
+  constructor(app: App, private files: TFile[], private today: string) {
     super(app);
   }
   onOpen() {
@@ -343,7 +348,7 @@ class HistoryModal extends TransientModal {
       group.createEl("h3", { text: g.quarter });
       const fill = (inner: HTMLElement) => {
         if (g.quarterReport) row(inner, `季报 ${g.quarter}`, null, qByName.get(g.quarter) ?? null);
-        for (const w of g.weeks) row(inner, `周报 ${w}`, mondayOf(w), byName.get(w) ?? null);
+        for (const w of g.weeks) row(inner, `周报 ${w}`, shortDate(mondayOf(w), this.today), byName.get(w) ?? null);
       };
       // 这一季只有 1 份就直接放出来，不收
       const count = g.weeks.length + Number(g.quarterReport);
@@ -443,80 +448,121 @@ async function renderTop3(el: HTMLElement, ctx: CardContext) {
     return addDays(weekStart(jan4), 7 * +m[2]);
   })();
   const day = monday > ctx.today ? monday : ctx.today;
-  const thisWeek = monday <= ctx.today;
-  const [doing, todos] = await Promise.all([projectService(ctx.store).load().then((s) => s.doing), ctx.store.read(TODO_PATH).catch(() => null).then(parseTodos)]);
+  const reportPath = d.reportFile?.path ?? "";
+  const [projects, todos] = await Promise.all([projectService(ctx.store).load(), ctx.store.read(TODO_PATH).catch(() => null).then(parseTodos)]);
   const reportLink = d.reportFile ? `[[${d.reportFile.path.replace(/\.md$/, "")}|${short(r.week)} 周报]]` : "";
+  const list = el.createEl("ol", { cls: "lh-rp-top-list", attr: { role: "list" } });
+  let firstOpen = true;
   r.top3.forEach((t, idx) => {
-    const row = el.createDiv({ cls: "lh-item lh-rp-top" + (t.done ? " is-done" : "") });
-    const dot = row.createSpan({ cls: "lh-rp-top-dot" });
-    if (t.done) setIcon(dot, "check");
+    // 周报那一行不打勾：在待办、项目里勾掉的也算做完，取消勾选就变回来
+    const hit = matchTop3(t, r.week, projects, todos, reportPath);
+    const finished = t.done || !!hit?.done;
+    const isNext = !finished && firstOpen;
+    if (isNext) firstOpen = false;
+    const row = list.createEl("li", { cls: "lh-rp-top" + (finished ? " is-done" : isNext ? " is-next" : "") });
+    const dot = row.createSpan({
+      cls: "lh-rp-top-dot",
+      attr: finished ? { role: "img", "aria-label": "已完成" } : { "aria-hidden": "true" },
+    });
+    if (finished) setIcon(dot, "check");
     else dot.setText(String(idx + 1));
-    // 文字和来源在左边自己换行，右边的按钮不动
+    // 事情名与理由/来源在左边垂直排布，右边的操作区顶对齐固定
     const main = row.createDiv({ cls: "lh-rp-top-main" });
     main.createSpan({ cls: "lh-rp-top-text", text: t.text });
-    // 来源胶囊（周报行末 · [[来源]]）；老格式没写来源就不显示
-    if (t.source) tooltip(main.createSpan({ cls: "ls-tag lh-rp-src", text: linkName(t.source) }), t.source);
-    if (t.why) main.createDiv({ cls: "lh-rp-top-why", text: t.why });
-    if (t.done) return;
-    const showDone = (on: string, where: string, undo: (() => Promise<void>) | null) => {
-      const md = slashDate(on);
-      const done = row.createSpan({ cls: "lh-rp-nw-state" });
-      const st = done.createSpan({ cls: "lh-meta lh-rp-nw-st", });
-      tooltip(st, where);
-      setIcon(st.createSpan(), "calendar-check");
-      st.createSpan({ text: ` 已排 ${md}` });
-      if (undo) {
-        const back = done.createEl("button", { cls: "lh-rp-nw-undo ls-btn-icon", attr: { "aria-label": "撤销排期" } });
-        tooltip(back, "撤销排期");
-        setIcon(back, "undo-2");
-        back.onclick = async () => {
-          try { await undo(); ctx.refresh(); } catch (e) { new Notice("撤销失败：" + (e as Error).message); }
-        };
-      }
-      const go = done.createEl("button", { cls: "ls-btn-text", text: "去日历", attr: { type: "button" } });
-      go.onclick = () => void ctx.plugin.open("calendar");
-      return done;
+    if (t.why || t.source) {
+      const sub = main.createDiv({ cls: "lh-rp-top-sub" });
+      if (t.why) sub.createSpan({ cls: "lh-rp-top-why", text: t.why });
+      // 来源以最轻文字紧跟理由后（无理由时单占第二行），悬停看路径
+      if (t.source) tooltip(sub.createSpan({ cls: "lh-rp-src", text: linkName(t.source) }), t.source);
+    }
+    if (finished) return;
+    // 右边只有一个圆形图标按钮，两个状态：没排（加号日历，点了排进日历）、排好（打勾日历，点了去日历那一天）。
+    // 从行动、待办上的日期认，不另存：排过的再回来还是排好；后来删了变回没排，改了期跟着写新日期
+    let on = scheduledOn(hit, ctx.today);
+    const b = row.createEl("button", { cls: "ls-btn-icon lh-rp-top-btn", attr: { type: "button" } });
+    const tip = () => (on ? `去日历看，已排 ${slashDate(on)}` : `排进日历 ${slashDate(day)} 的待排`);
+    const paint = (animate: boolean) => {
+      b.empty();
+      const icon = b.createSpan({ cls: "lh-rp-top-ic", attr: { "aria-hidden": "true" } });
+      setIcon(icon, on ? "calendar-check" : "calendar-plus");
+      b.toggleClass("is-set", !!on);
+      b.setAttribute("aria-label", tip());
+      if (animate) pop(icon);
     };
-    // 离开再回来：排过的照旧显示已排（从行动、待办上的日期认，不另存）
-    const on = topAction(doing, t.text)?.action.scheduled ?? todos.find((x) => !x.done && x.text.includes(t.text))?.block.date;
-    if (on && on >= day) return void showDone(on, `排在 ${slashDate(on)}`, null);
-    const b = row.createEl("button", { cls: "ls-btn-text lh-rp-top-btn", text: thisWeek ? "排进本周" : "排进下周", attr: { type: "button" } });
-    tooltip(b, `排入 ${slashDate(day)} 待排`);
+    paint(false);
+    tooltip(b, { label: tip(), cls: "", draw: (el) => el.setText(tip()) });
+    let busy = false;
     b.onclick = async () => {
+      if (busy) return;
+      hideTooltip(b);
+      if (on) return void openCalendarDay(ctx, on);
+      busy = true;
       try {
-        const { where, undo } = await scheduleTop(ctx, t.text, day, reportLink);
-        b.remove();
-        enter(showDone(day, `${where}，排入 ${slashDate(day)} 待排`, undo));
+        const done = await scheduleTop(ctx, t, r.week, day, reportPath, reportLink);
+        if (!done) return ctx.refresh(); // 画完以后在别处做完了
+        on = done.on;
+        paint(true);
+        const { undo } = done;
+        if (undo) undoNotice(`已排进日历 ${slashDate(on)} 的待排`, async () => {
+          await undo();
+          on = null;
+          if (b.isConnected) paint(true);
+          else ctx.refresh();
+        });
       } catch (e) {
         new Notice("排期失败：" + (e as Error).message);
+      } finally {
+        busy = false;
       }
     };
   });
 }
 
-/** 周报里的一件事对应在做项目的哪条行动 */
-function topAction(doing: ProjectState["doing"], text: string) {
-  const key = text.replace(/\s+/g, "");
-  for (const { path, project } of doing) {
-    const action = project.stages.flatMap((s) => s.actions).find((x) => !x.done && (x.text.replace(/\s+/g, "").includes(key) || key.includes(x.text.replace(/\s+/g, ""))));
-    if (action) return { path, project, action };
-  }
-  return null;
+/** 误点了能退回：通知里带「撤销」（和归档项目、删日程同一种） */
+function undoNotice(text: string, undo: () => Promise<void>) {
+  const message = document.createDocumentFragment();
+  message.append(`${text} `);
+  const btn = noticeButton(message, "撤销");
+  const notice = new Notice(message, 10000);
+  btn.onclick = async (e) => {
+    e.stopPropagation();
+    btn.disabled = true;
+    try {
+      await undo();
+      notice.hide();
+    } catch (err) {
+      btn.disabled = false;
+      new Notice("撤销失败：" + (err as Error).message);
+    }
+  };
 }
 
-/** 下周的一件事 → 有这一条行动的项目：那一行加 ⏳（不加 🕐）；没有：待办里加一条（链回周报）。返回写在哪了和撤销的办法 */
-async function scheduleTop(ctx: CardContext, text: string, day: string, reportLink: string): Promise<{ where: string; undo: (() => Promise<void>) | null }> {
-  const hit = topAction((await projectService(ctx.store).load()).doing, text);
-  if (hit) {
-    const { path, project: p, action: { raw } } = hit;
-    await ctx.store.update(path, (cur) => (cur === null ? null : setScheduled(cur, raw, day)));
-    return { where: `已写入「${shortName(p.title)}」行动`, undo: async () => void (await ctx.store.update(path, (c) => (c === null ? null : undoScheduled(c, raw, day)))) };
+/** 这件事排在哪天（对应的行动或待办上的 ⏳）；没排、或者排的那天已经过去是 null */
+const scheduledOn = (hit: Top3Match | null, today: string) => (hit?.scheduled && hit.scheduled >= today ? hit.scheduled : null);
+
+/** 下周的一件事 → 有这一条行动的项目：那一行加 ⏳（不加 🕐）；待办里已经有的，在那一条上加 ⏳；都没有：待办里加一条（链回周报）。
+ *  返回排在哪天和撤销的办法；已经做完了什么都不写，返回 null */
+async function scheduleTop(ctx: CardContext, item: Report["top3"][number], week: string, day: string, reportPath: string, reportLink: string): Promise<{ on: string; undo: (() => Promise<void>) | null } | null> {
+  const projects = await projectService(ctx.store).load();
+  const hit = matchTop3(item, week, projects, parseTodos(await ctx.store.read(TODO_PATH).catch(() => null)), reportPath);
+  if (hit?.done) return null;
+  // 画完以后在别处排过了：照那边的日子，不改
+  const already = scheduledOn(hit, ctx.today);
+  if (already) return { on: already, undo: null };
+  const edit = (path: string, fn: (cur: string) => string) => ctx.store.update(path, (cur) => (cur === null ? null : fn(cur)));
+  if (hit?.kind === "action") {
+    const { path, raw } = hit;
+    await edit(path, (cur) => setScheduled(cur, raw, day));
+    return { on: day, undo: async () => void (await edit(path, (cur) => undoScheduled(cur, raw, day))) };
   }
-  const cur = await ctx.store.read(TODO_PATH).catch(() => null);
-  if (parseTodos(cur).some((x) => !x.done && x.text.includes(text))) return { where: "待办中已有", undo: null };
-  const line = `${text}${reportLink ? `（${reportLink}）` : ""} ⏳ ${day}`;
+  if (hit) {
+    const after = withScheduled(hit.raw, day);
+    await edit(TODO_PATH, (cur) => editLine(cur, hit.raw, () => after));
+    return { on: day, undo: async () => void (await edit(TODO_PATH, (cur) => editLine(cur, after, () => hit.raw))) };
+  }
+  const line = `${item.text}${reportLink ? `（${reportLink}）` : ""} ⏳ ${day}`;
   await ctx.store.update(TODO_PATH, (c) => addTodo(c, line, null));
-  return { where: "已加入待办", undo: async () => void (await ctx.store.update(TODO_PATH, (c) => (c === null ? null : removeTodo(c, line)))) };
+  return { on: day, undo: async () => void (await edit(TODO_PATH, (c) => removeTodo(c, line))) };
 }
 
 // ---- 最近 8 周：积压柱 + 心情折线（悬停看明细） ----
@@ -588,7 +634,7 @@ async function renderLoad(el: HTMLElement, ctx: CardContext) {
   const { W, H, start, end } = CHART;
   const line = parseLoadThresholds(await ctx.store.read(LOAD_LOG_PATH).catch(() => null)).cold, max = chartMax(r.series, line);
   const legend = el.createDiv({ cls: "lh-rp-legend lh-rp-chart-legend" });
-  for (const [k, t] of [["is-bar", "积压"], ["is-mood", "心情"], ["is-line", "提醒线"], ["is-over", "超线"]] as const) {
+  for (const [k, t] of [["is-bar", "积压（左）"], ["is-mood", "心情（右）"], ["is-line", "提醒线"], ["is-over", "超线"]] as const) {
     const sp = legend.createSpan();
     sp.createEl("i", { cls: `lh-rp-lg ${k}` });
     sp.appendText(t);
@@ -635,7 +681,7 @@ async function renderLoad(el: HTMLElement, ctx: CardContext) {
     } else hit.setAttribute("aria-disabled", "true");
     tooltip(hit, lines.join("\n"));
   });
-  if (r.triggered) el.createDiv({ cls: "lh-meta", text: `这周负担偏重${r.ask ? "，每周回顾会问要不要减负" : ""}` });
+  if (r.triggered) el.createDiv({ cls: "lh-meta", text: loadNote(r) });
 }
 
 const watches = (p: string) =>

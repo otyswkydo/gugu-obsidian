@@ -57,6 +57,7 @@ export function placeScroll(
     if (headerHeight !== lastHeaderHeight) {
       lastHeaderHeight = headerHeight;
       earlier.style.top = `${headerHeight + 6}px`;
+      scroll.style.setProperty("--tl-head", `${headerHeight}px`); // 很长的块，名字停在表头下面
     }
     if (hoursWidth !== lastHoursWidth) {
       lastHoursWidth = hoursWidth;

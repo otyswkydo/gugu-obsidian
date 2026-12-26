@@ -3,7 +3,7 @@ import { toHm } from "../../blocks";
 import { weekday } from "../../day";
 import { md, type PlannerDeps } from "./timelineShared";
 import { renderPending } from "./timelinePending";
-import { renderColumn } from "./timelineBlocks";
+import { fitKey, renderColumn } from "./timelineBlocks";
 import { renderAllDay } from "./timelineAllDay";
 import { placeScroll } from "./timelineScroll";
 
@@ -46,7 +46,29 @@ export function renderPlanner(el: HTMLElement, d: PlannerDeps) {
   const marks = new Set<number>();
   const now = new Date();
   const nowMinute = now.getHours() * 60 + now.getMinutes();
-  for (const day of d.days) renderColumn(cols, day, d, timed, marks, nowMinute);
+  // 一格能左右错开几件要看列宽：先按现在的宽画，宽度变得排法不一样了（转屏、开关侧栏、刚放进页面）就地重画
+  const week = d.days.length > 1;
+  let drawn = "";
+  const draw = () => {
+    const width = (cols.clientWidth || 0) / d.days.length;
+    drawn = fitKey(width, week);
+    for (const day of d.days) renderColumn(cols, day, d, timed, marks, nowMinute, width);
+  };
+  draw();
+  if (typeof ResizeObserver !== "undefined") {
+    let mounted = false;
+    const ro = new ResizeObserver(([entry]) => {
+      if (!cols.isConnected) return void (mounted && ro.disconnect());
+      mounted = true;
+      const width = entry.contentRect.width / d.days.length;
+      if (width > 0 && fitKey(width, week) !== drawn && !cols.querySelector(".is-dragging, .is-resizing")) {
+        cols.empty();
+        timed.length = 0;
+        draw();
+      }
+    });
+    ro.observe(cols);
+  }
   for (const m of marks) {
     const mark = hours.createSpan({ cls: "lh-dot-mark", attr: { "aria-hidden": "true" } });
     mark.style.top = `${minutesToPixels(m)}px`;

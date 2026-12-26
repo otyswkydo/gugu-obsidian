@@ -8,6 +8,7 @@ import type { FlowService } from "./flow/service";
 import type { ObsidianStore } from "./obsidianStore";
 import type { UpdateState } from "./upgrade/updater";
 import type { SchemaLock, VersionInfo } from "./upgrade/version";
+import type { CalendarStyle } from "./modules/calendar/skin";
 import type { WorkType } from "./modules/ideas/works";
 
 /** 指南里可导览的页 */
@@ -38,6 +39,8 @@ export interface Settings {
   writeAppleCal: boolean;
   /** 允许插件编辑的苹果日历（按名字，默认一个都没有；插件自己的日历总是可以） */
   editableCals: string[];
+  /** 日历的铺色（设置里两选一，skin.ts） */
+  calendarStyle: CalendarStyle;
   /** 快速新建默认使用上一次保存成功的日历。 */
   lastEventCalendar?: string;
   aiTimeoutMin: number;

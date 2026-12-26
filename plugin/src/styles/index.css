@@ -1,5 +1,6 @@
 @import "./legacy.css";
 @import "./base.css";
+@import "./palette.css";
 @import "./today.css";
 @import "./workbench.css";
 @import "./calendar.css";
@@ -11,4 +12,5 @@
 @import "./search.css";
 @import "./guide.css";
 @import "./update.css";
+@import "./calendar-solid.css";
 @import "./motion.css";

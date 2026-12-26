@@ -62,6 +62,20 @@ export function settle<T extends Node>(nodes: T[], width: number, height: number
   return nodes;
 }
 
+/** 圆少（6 个以内）又大的时候，框里摆不下就一起缩，缩到能互相分开为止；圆多时原来的面积比例本来就摆得下 */
+export function fitRadii(radii: number[], width: number, height: number): number[] {
+  if (radii.length < 2 || radii.length > 6) return radii;
+  // 固定的随机数：同样的框和篇数每次一样大
+  let seed = 1;
+  const rand = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  let k = 1;
+  for (; k > 0.4; k *= 0.96) {
+    const nodes = radii.map((r) => ({ r: r * k, x: r * k + rand() * Math.max(0, width - 2 * r * k), y: r * k + rand() * Math.max(0, height - 2 * r * k) }));
+    if (maxOverlap(settle(nodes, width, height, rand)) <= 0.02) break;
+  }
+  return radii.map((r) => r * k);
+}
+
 export interface Squeezed { x: number; y: number; /** 整体缩小系数 */ k: number; /** 挤压变形（沿被推开的方向压扁一点） */ sx: number; sy: number }
 /** 悬停时邻居被挤开（原型 squeeze）：ai 放大 grow 倍，别的圆往外让；让不开的邻居整体缩小 4% 再试，最多 8 轮。
  *  返回每个圆的新位置、缩小系数和压扁量；被悬停的那个位置不动。不改传进来的 nodes */
@@ -206,8 +220,9 @@ export function mountBubbles(box: HTMLElement, topics: BubbleTopic[], onOpen: (n
     if (!rect.width || !rect.height || (width === rect.width && height === rect.height)) return;
     width = rect.width; height = rect.height; drag = null; clearTimeout(holdTimer); hideTip();
     svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
-    for (const n of nodes) {
-      n.r = bubbleRadius(width, height, total, Math.max(1, n.t.count));
+    const radii = fitRadii(nodes.map((n) => bubbleRadius(width, height, total, Math.max(1, n.t.count))), width, height);
+    for (const [i, n] of nodes.entries()) {
+      n.r = radii[i];
       n.circle.setAttribute("r", String(n.r));
       const { text } = n;
       const lines = bubbleLabel(n.t.name, n.r);

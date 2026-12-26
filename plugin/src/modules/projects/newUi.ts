@@ -8,7 +8,7 @@ import { planProject } from "./planUi";
 import { projectPrompt } from "../../ai/chatPrompt";
 import { chatPromptButton } from "../../ui/chatPromptButton";
 
-/** 工作台「在做」底下的「＋ 新项目」 */
+/** 工作台「在做」标题行右边的「＋ 新项目」（还没有项目时在空状态里） */
 export function newProjectButton(parent: HTMLElement, ctx: CardContext) {
   const btn = parent.createEl("button", { cls: "ls-btn lh-proj-new", text: "＋ 新项目", attr: { type: "button" } });
   btn.onclick = () => {

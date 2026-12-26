@@ -7,7 +7,7 @@ export const DEFAULT_DOMAINS = ["学业职业", "健康", "关系", "兴趣", "�
 export const PALETTE = ["blue", "green", "pink", "orange", "yellow", "purple", "cyan", "red"];
 
 /** 颜色名 → 分类色变量（styles/base.css --ls-cat-*，Apple 系统色一套，深浅主题各一版）。不借 Obsidian 主题的 --color-*。
- *  分类色只当小记号用（圆点、2px 色条、淡底），不写字、不填满胶囊和按钮（界面规则「颜色」）。
+ *  分类色只当小记号用（圆点），不写字、不铺底（界面规则「颜色」）；日历「色块」样式另有色卡 styles/palette.css。
  *  red 和信号红（逾期、异常、今天）撞意思：映射到 brown，色相离红和其余七色都远，也不像警示 */
 const CAT: Record<string, string> = { red: "brown" };
 
@@ -65,6 +65,13 @@ export function writeDomains(text: string | null, all: string[], hidden: string[
 /** 新领域名：去掉空白；不能带分隔符，最多 8 个字 */
 export const domainNameError = (name: string, all: string[]): string | null =>
   !name ? "写一个名字" : /[、,，;；/\[\]`"：:]/.test(name) ? "名字里不能有标点" : [...name].length > 8 ? "最多 8 个字" : all.includes(name) ? "已经有这个领域" : null;
+
+/** 领域 → 颜色名，按清单顺序轮着取；读到偏好时由 view.ts 更新，日历「色块」样式按它归格 */
+export const domainColors = new Map<string, string>();
+export function setDomainColors(domains: string[]) {
+  domainColors.clear();
+  domains.forEach((d, i) => domainColors.set(d, PALETTE[i % PALETTE.length]));
+}
 
 /** 每个领域一个 CSS 变量：--lh-c-<领域>: var(--ls-cat-<颜色>)；颜色名本身也各有一个，项目的 颜色 属性可以直接写 blue、green… */
 export function domainVars(domains: string[]): Record<string, string> {

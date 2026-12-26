@@ -142,12 +142,16 @@ export function mountStarMap(box: HTMLElement, stars: Star[], edges: [string, st
     for (const s of byDegree) {
       if (labelAt.size >= LABELS) break;
       const { x, y } = at.get(s.id)!;
-      const tw = short(s.label).length * 11 + 6, right = x + tw < w - 8;
-      const b = { x0: right ? x + 4 : x - 4 - tw, x1: right ? x + 4 + tw : x - 4, y0: y - 8, y1: y + 8 };
-      const hit = boxes.some((o) => b.x0 < o.x1 && o.x0 < b.x1 && b.y0 < o.y1 && o.y0 < b.y1) || pos.some((q) => q !== at.get(s.id) && q.x > b.x0 && q.x < b.x1 && q.y > b.y0 && q.y < b.y1);
-      if (hit) continue;
-      boxes.push(b);
-      labelAt.set(s.id, { right });
+      const tw = short(s.label).length * 11 + 6;
+      // 先试右边；出框或挤着别的，再试左边
+      for (const right of [true, false]) {
+        const b = { x0: right ? x + 4 : x - 4 - tw, x1: right ? x + 4 + tw : x - 4, y0: y - 8, y1: y + 8 };
+        const hit = b.x1 > w - 4 || b.x0 < 4 || boxes.some((o) => b.x0 < o.x1 && o.x0 < b.x1 && b.y0 < o.y1 && o.y0 < b.y1) || pos.some((q) => q !== at.get(s.id) && q.x > b.x0 && q.x < b.x1 && q.y > b.y0 && q.y < b.y1);
+        if (hit) continue;
+        boxes.push(b);
+        labelAt.set(s.id, { right });
+        break;
+      }
     }
     // 星云：每组在它的星的中心衬一片同色的光
     const defs = svg.createSvg("defs");

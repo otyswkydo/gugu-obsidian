@@ -23,7 +23,7 @@ import { closeDropdown, openDropdown, type DropdownItem } from "../ui/dropdown";
 import { recordEmpty, shelved, type LoadedCard } from "./card";
 import type { FlowService } from "./service";
 import { stays } from "./stats";
-import { diffDays } from "../day";
+import { diffDays, shortDate } from "../day";
 import { UNKNOWN_STEP, beatLabel, capLabel, cardFace, columns, dropAction, dropIndex, flowCounts, stuckCount } from "./board";
 import { archiveFlow, unarchiveFolder } from "../vault/archive";
 
@@ -78,13 +78,13 @@ function archiveTable(anchor: HTMLElement, d: FlowPageDeps, rows: ReturnType<Flo
         close(false);
         openFile(d.app, r.path, e.metaKey || e.ctrlKey);
       };
-      tr.createEl("td", { cls: "lh-meta", text: r.date ?? "—" });
+      tr.createEl("td", { cls: "lh-meta", text: r.date ? shortDate(r.date, d.today) : "—" });
     }
-  });
+  }, { sheet: isSheet() });
 }
 
-/** 还没有流程台时的空页（侧栏流程台常驻，ADR-0007）：页名、一句话、新建按钮 */
-export function renderNoFlow(el: HTMLElement, newFlow: (btn: HTMLElement) => void, answer?: (btn: HTMLElement) => void) {
+/** 还没有流程台、或打开的那个已经不在时的空页（侧栏流程台常驻，ADR-0007）：页名、一句话、新建按钮 */
+export function renderNoFlow(el: HTMLElement, newFlow: (btn: HTMLElement) => void, answer?: (btn: HTMLElement) => void, text = "还没有流程台") {
   el.addClass("lh-pf", "lh-pf3", "is-empty");
   el.createEl("h1", { cls: "lh-page-title lh-pf-page-title", text: "流程台" });
   const card = el.createDiv({ cls: "lh-pf-body" }).createDiv({ cls: "lh-pf-empty ls-card-soft" });
@@ -96,7 +96,7 @@ export function renderNoFlow(el: HTMLElement, newFlow: (btn: HTMLElement) => voi
   svg.createSvg("line", { attr: { x1: "88", y1: "22", x2: "104", y2: "22", stroke: "currentColor", "stroke-width": "1.4", "stroke-linecap": "round", opacity: "0.45" } });
   // AI 起草时先问了一轮：先答题，免得以为没反应又建一次
   if (answer) emptyState(card, "新流程台有几道题等你答", { action: { label: "去答题", primary: true, run: answer } });
-  else emptyState(card, "还没有流程台", { action: { label: "新建流程台", primary: true, run: newFlow } });
+  else emptyState(card, text, { action: { label: "新建流程台", primary: true, run: newFlow } });
 }
 
 /** 刚换了看板 / 表格：下一次画完从这个方向滑进来（表格在右边） */
@@ -122,6 +122,7 @@ export async function renderFlowPage(el: HTMLElement, flow: Flow, d: FlowPageDep
   const arch = d.svc.archivedCards(flow, trans);
   if (arch.length) {
     const a = body.createDiv({ cls: "lh-meta lh-pf-archived" }).createEl("button", { cls: "ls-btn-text", text: `已归档 ${arch.length} 张`, attr: { type: "button", "aria-haspopup": "dialog" } });
+    setIcon(a.createSpan({ cls: "ls-go-ic", attr: { "aria-hidden": "true" } }), "chevron-right");
     a.onclick = () => archiveTable(a, d, arch);
   }
 
@@ -216,7 +217,7 @@ function header(el: HTMLElement, flow: Flow, d: FlowPageDeps, cards: LoadedCard[
       label: "归档流程台",
       onSelect: () => popup(more, "lh-pf-archive-pop", "归档流程台", (pop, close) => {
         pop.createDiv({ text: `把整个「${flow.title}」移到归档？` });
-        const act = pop.createDiv({ cls: "lh-btns" });
+        const act = pop.createDiv({ cls: "lh-pf-beat-act" });
         act.createEl("button", { cls: "ls-btn-text", text: "取消", attr: { type: "button" } }).onclick = () => close();
         const go = act.createEl("button", { cls: "ls-btn-primary", text: "归档", attr: { type: "button" } });
         go.onclick = () => {
@@ -240,7 +241,7 @@ function header(el: HTMLElement, flow: Flow, d: FlowPageDeps, cards: LoadedCard[
             };
           }).catch((err) => new Notice("归档失败：" + (err as Error).message));
         };
-      }, { alignEnd: true }),
+      }, { alignEnd: true, sheet: isSheet() }),
     });
     openDropdown(more, items, { cls: "lh-pf-dd-more", label: "更多操作" });
   };
@@ -369,7 +370,7 @@ function cardEl(parent: HTMLElement, flow: Flow, c: LoadedCard, trans: Transitio
           rememberRects();
           void d.svc.archive(flow, c.nav.path, d.today).then(() => d.refresh()).catch((err) => new Notice("归档失败：" + (err as Error).message));
         };
-      });
+      }, { sheet: isSheet() });
     };
   }
   it.onclick = (e) => {
@@ -638,21 +639,24 @@ function addNew(col: HTMLElement, flow: Flow, d: FlowPageDeps, step: string) {
 /** 表格：一行一张卡 */
 function table(body: HTMLElement, flow: Flow, d: FlowPageDeps, cards: LoadedCard[], trans: Transition[], select: Select) {
   if (!cards.length) return;
-  const wrap = body.createDiv({ cls: "lh-pf-table-wrap" });
+  // 外层是白卡，里层横滑：手机上右边的渐隐只盖内容，不盖卡片边
+  const wrap = body.createDiv({ cls: "lh-pf-table-card" }).createDiv({ cls: "lh-pf-table-wrap" });
   const t = wrap.createEl("table", { cls: "lh-pf-table" });
   const hr = t.createEl("thead").createEl("tr");
-  for (const h of ["名字", "步骤", "状态", "在这一步", "摘要"]) hr.createEl("th", { text: h });
+  const rows = cards.map((c) => ({ c, f: cardFace(flow, c, trans, d.today) }));
+  // 一张卡都没有状态时不画「状态」列
+  const chips = rows.some(({ f }) => f.chips.length);
+  for (const h of ["名字", "步骤", ...(chips ? ["状态"] : []), "在这一步", "摘要"]) hr.createEl("th", { text: h });
   const tb = t.createEl("tbody");
   const order = new Map(flow.steps.map((s, i) => [s.name, i]));
-  for (const c of [...cards].sort((a, b) => (order.get(a.step) ?? 99) - (order.get(b.step) ?? 99) || a.name.localeCompare(b.name, "zh"))) {
-    const f = cardFace(flow, c, trans, d.today);
+  for (const { c, f } of rows.sort(({ c: a }, { c: b }) => (order.get(a.step) ?? 99) - (order.get(b.step) ?? 99) || a.name.localeCompare(b.name, "zh"))) {
     const tr = tb.createEl("tr", { cls: f.stuck ? "is-stuck" : "", attr: { "data-key": c.key, tabindex: "0" } });
     tooltip(tr, [c.name, c.step, f.when, ...f.chips, f.stuck && "卡住", f.summary].filter(Boolean).join("\n"));
     const name = tr.createEl("td", { cls: "lh-pf-td-name" });
     name.createSpan({ text: c.name });
     tr.createEl("td").createSpan({ cls: "lh-pf-tag", text: order.has(c.step) ? c.step : UNKNOWN_STEP });
-    tr.createEl("td", { text: f.chips.join("　") });
-    tr.createEl("td", { cls: "lh-meta" + (f.stuck ? " is-late" : ""), text: f.when });
+    if (chips) tr.createEl("td", { text: f.chips.join("　") });
+    tr.createEl("td", { cls: "lh-meta" + (f.stuck ? " is-late" : ""), text: f.stay });
     tr.createEl("td", { cls: "lh-pf-td-sum", text: f.summary });
     tr.onclick = (e) => select(c, e);
     tr.onkeydown = (e) => {

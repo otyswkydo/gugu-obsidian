@@ -101,7 +101,7 @@ export function timeRange(parent: HTMLElement, startLabel: string, endLabel: str
 
 /** 日程的几点：两格都空就是全天，收成一格写「全天」，点进去才露出两格。填了开始、没填结束，离开时补成一小时后。
  *  multi：现在选的是跨多天，固定全天：清空几点、收起 box（几点那一栏）。日子变了调 days()，改回一天再露出来。
- *  日历里原来就跨多天又带几点的，日子没动之前照常显示，只是不能改 */
+ *  日历里原来就跨多天又带几点的不算 multi，几点一直能改 */
 export function dayTimes({ wrap, from, to }: { wrap: HTMLElement; from: HTMLInputElement; to: HTMLInputElement }, multi: () => boolean, box: HTMLElement = wrap) {
   const sync = () => {
     const empty = !from.value.trim() && !to.value.trim();
@@ -131,19 +131,14 @@ export function dayTimes({ wrap, from, to }: { wrap: HTMLElement; from: HTMLInpu
       stay(box);
     });
   };
-  const lock = (on: boolean) => { from.readOnly = to.readOnly = on; };
   const days = () => {
-    lock(false);
     if (multi()) for (const one of [from, to]) put(one, "");
     show(!multi());
     sync();
   };
   if (multi()) {
-    if (from.value || to.value) lock(true);
-    else {
-      shown = false;
-      box.addClass("is-hidden");
-    }
+    shown = false;
+    box.addClass("is-hidden");
   }
   sync();
   return { sync, days };

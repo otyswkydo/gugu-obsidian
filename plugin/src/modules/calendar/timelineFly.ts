@@ -49,10 +49,11 @@ export function takeOff(el: HTMLElement, key: string, to: keyof typeof TARGET, a
     Object.assign(ghost.style, {
       position: "fixed", left: `${from.left}px`, top: `${from.top}px`, width: `${from.width}px`, height: `${from.height}px`,
       boxSizing: "border-box", overflow: "hidden", paddingBlock: "0", whiteSpace: "nowrap", pointerEvents: "none", zIndex: "9999",
-      background: style.getPropertyValue("--ls-card"), color: style.color, fontWeight: "600",
+      background: style.getPropertyValue("--ls-card"), color: style.getPropertyValue("--ls-ink"), fontWeight: "600",
     });
     // 影子挂在 body 上，拿不到主页里的领域色变量
     ghost.style.setProperty("--ev", style.getPropertyValue("--ev"));
+    ghost.setAttribute("data-ev", el.getAttribute("data-ev") ?? "none");
     document.body.appendChild(ghost);
     el.addClass("is-dragging");
   }

@@ -99,7 +99,7 @@ export function threadCard(parent: HTMLElement, o: ThreadOpts) {
   tooltip(q, o.question);
   const body = snapWindow(card, o.key, BODY_H).content;
   const foot = card.createDiv({ cls: "lh-thread-foot" });
-  return { card, top, body, foot };
+  return { card, top, name, body, foot };
 }
 
 /** 引用块：左边一道圆头竖线、正文，下面一行小灰字写从哪来 */
@@ -111,13 +111,13 @@ export function noteBlock(body: HTMLElement, text: string | ((el: HTMLElement) =
   return box;
 }
 
-/** 之前的一问一答：小灰字问题（前面带日期），下面是回答；onOpen 给了就整块可点 */
+/** 之前的一问一答：小灰字问题（前面带日期，写成 1/5），下面是回答；onOpen 给了就整块可点 */
 export function talkBlock(body: HTMLElement, q: string, a: string, date?: string, onOpen?: () => void) {
   const box = onOpen
     ? body.createEl("button", { cls: "lh-thread-talk lh-snap-at", attr: { type: "button", "aria-label": `打开问答：${q}` } })
     : body.createDiv({ cls: "lh-thread-talk lh-snap-at" });
   if (onOpen) box.onclick = onOpen;
-  box.createDiv({ cls: "lh-thread-src", text: date ? `${date.slice(5).replace("-", "/")}　${q}` : q });
+  box.createDiv({ cls: "lh-thread-src", text: date ? `${date}　${q}` : q });
   box.createDiv({ cls: "lh-thread-text", text: a });
   return box;
 }
@@ -127,9 +127,9 @@ export function emptyBlock(body: HTMLElement, text: string) {
   body.createDiv({ cls: "lh-thread-src", text });
 }
 
-/** 卡底的「写下想法」：打开写一段话的弹窗。disabled 给了就灰着，悬停说明为什么 */
-export function writeButton(foot: HTMLElement, app: App, o: Omit<RecordOpts, "placeholder"> & { placeholder?: string }, disabled?: string) {
-  const btn = foot.createEl("button", { cls: "ls-btn lh-thread-write", text: "写下想法", attr: { type: "button", "aria-haspopup": "dialog" } });
+/** 卡底的「写下想法」：打开写一段话的弹窗。disabled 给了就灰着，悬停说明为什么；primary：黑底主角卡里用白底主按钮 */
+export function writeButton(foot: HTMLElement, app: App, o: Omit<RecordOpts, "placeholder"> & { placeholder?: string; primary?: boolean }, disabled?: string) {
+  const btn = foot.createEl("button", { cls: `${o.primary ? "ls-btn-primary" : "ls-btn"} lh-thread-write`, text: "写下想法", attr: { type: "button", "aria-haspopup": "dialog" } });
   if (disabled) {
     btn.disabled = true;
     tooltip(btn, disabled);

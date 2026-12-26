@@ -16,8 +16,8 @@
 .lh-home .lh-col-report-entry .lh-rp-bar .lh-rp-k { font-size: var(--ls-fs-2); font-weight: 600; color: var(--ls-ink); margin: 0; }
 .lh-home .lh-col-report-entry .lh-rp-bar.is-muted .lh-rp-k { color: var(--ls-ink-2); }
 .lh-home .lh-col-report-entry .lh-rp-bar button.lh-rp-k { padding: 0; min-height: 0; height: auto; background: transparent; box-shadow: none; border: 0; }
-.lh-home .lh-col-report-entry .lh-rp-more { flex: none; width: 32px; height: 32px; min-width: 32px; min-height: 32px; margin: -6px -6px -6px 0; color: var(--ls-ink-2); }
-.lh-home.is-narrow .lh-col-report-entry .lh-rp-more { width: var(--ls-tap); height: var(--ls-tap); min-width: var(--ls-tap); min-height: var(--ls-tap); margin: -8px -6px -8px 0; }
+.lh-home .lh-col-report-entry .lh-rp-more { flex: none; width: 32px; height: 32px; min-width: 32px; min-height: 32px; margin: 0 -4px 0 0; color: var(--ls-ink-2); }
+.lh-home.is-narrow .lh-col-report-entry .lh-rp-more { width: var(--ls-tap); height: var(--ls-tap); min-width: var(--ls-tap); min-height: var(--ls-tap); margin: -4px -8px -4px 0; }
 .lh-home .lh-col-report-entry .lh-rp-bar-status { font-size: var(--ls-fs-1); color: var(--ls-ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lh-home .lh-col-report-entry .lh-rp-bar > .lh-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
 .lh-home .lh-col-report-entry .lh-rp-bar > .lh-btns:empty { display: none; }
@@ -69,27 +69,37 @@
 .lh-home .lh-col-report-adjust .lh-rp-adj-t { font-size: var(--ls-fs-2); line-height: 22px; color: var(--ls-ink); overflow-wrap: anywhere; }
 .lh-home .lh-col-report-adjust .lh-rp-adj-why { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 2px; font-size: var(--ls-fs-1); color: var(--ls-ink-2); }
 
-/* 下周最重要的 3 件：序号圆章 */
-.lh-home .lh-col-report-top3 .lh-rp-top { display: flex; gap: 10px; align-items: center; padding: 8px 0; }
-.lh-home .lh-col-report-top3 .lh-rp-top-main { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+/* 下周最重要的 3 件：序号圆章顶对齐、事情名 600、理由紧跟、来源最轻、右侧一个圆形图标按钮 */
+.lh-home .lh-col-report-top3 .lh-rp-top-list { list-style: none; margin: 0; padding: 0; }
+.lh-home .lh-col-report-top3 .lh-rp-top { display: flex; gap: 12px; align-items: flex-start; padding: 8px 0; }
 .lh-home .lh-col-report-top3 .lh-rp-top + .lh-rp-top { border-top: 1px solid var(--ls-ring); }
+.lh-home .lh-col-report-top3 .lh-rp-top-main { flex: 1 1 0; min-width: 0; display: flex; flex-wrap: wrap; }
 .lh-home .lh-col-report-top3 .lh-rp-top-dot {
   flex: none; display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%;
   border: 1.5px solid var(--ls-ring-strong); color: var(--ls-ink-2); font-size: var(--ls-fs-0); font-weight: 600; font-variant-numeric: tabular-nums;
 }
+.lh-home .lh-col-report-top3 .lh-rp-top.is-next .lh-rp-top-dot,
 .lh-home .lh-col-report-top3 .lh-rp-top.is-done .lh-rp-top-dot { background: var(--ls-primary); border-color: var(--ls-primary); color: var(--ls-primary-ink); }
 .lh-home .lh-col-report-top3 .lh-rp-top-dot svg { width: 12px; height: 12px; }
-.lh-home .lh-col-report-top3 .lh-rp-top-text { flex: 0 1 auto; min-width: 0; font-size: var(--ls-fs-2); color: var(--ls-ink); overflow-wrap: anywhere; }
-.lh-home .lh-col-report-top3 .lh-rp-top.is-done .lh-rp-top-text { color: var(--ls-ink-2); text-decoration: line-through; }
-.lh-home .lh-col-report-top3 .lh-rp-top-why { flex: 1 0 100%; min-width: 0; font-size: var(--ls-fs-1); color: var(--ls-ink-2); overflow-wrap: anywhere; }
-.lh-home .lh-col-report-top3 .lh-rp-top-btn { flex: none; min-height: 32px; margin-inline-end: -10px; }
-.lh-home .lh-col-report-top3 .lh-rp-nw-state { flex: none; max-width: 55%; display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; flex-wrap: wrap; }
-.lh-home .lh-col-report-top3 .lh-rp-nw-state > .ls-btn-text:last-child { margin-inline-end: -10px; }
-.lh-home .lh-col-report-top3 .lh-rp-nw-st { display: inline-flex; align-items: center; gap: 4px; font-size: var(--ls-fs-1); color: var(--ls-ink-2); }
-.lh-home .lh-col-report-top3 .lh-rp-nw-st svg { width: 14px; height: 14px; }
-.lh-home .lh-col-report-top3 .lh-rp-nw-undo { min-width: 32px; min-height: 32px; }
-.lh-home.is-narrow .lh-col-report-top3 .lh-rp-nw-undo { min-width: var(--ls-tap); min-height: var(--ls-tap); }
-.lh-home .lh-col-report-top3 .lh-rp-src { flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lh-home .lh-col-report-top3 .lh-rp-top-text { flex: 1 0 100%; min-width: 0; font-size: var(--ls-fs-2); font-weight: 600; line-height: 22px; color: var(--ls-ink); overflow-wrap: anywhere; }
+.lh-home .lh-col-report-top3 .lh-rp-top.is-done .lh-rp-top-text { font-weight: 400; color: var(--ls-ink-2); text-decoration: line-through; }
+.lh-home .lh-col-report-top3 .lh-rp-top-sub { flex: 1 0 100%; min-width: 0; margin-top: 2px; font-size: var(--ls-fs-1); line-height: 18px; color: var(--ls-ink-2); overflow-wrap: anywhere; }
+.lh-home .lh-col-report-top3 .lh-rp-top.is-done .lh-rp-top-sub { color: var(--ls-ink-3); }
+/* 来源跟在理由后面，空 8px；放不下整个换到下一行，不从名字中间断开 */
+.lh-home .lh-col-report-top3 .lh-rp-top-why { margin-inline-end: 8px; }
+.lh-home .lh-col-report-top3 .lh-rp-src { display: inline-block; max-width: 100%; color: var(--ls-ink-3); }
+/* 右边一个圆形图标按钮：没排是白底细环（同次按钮），排好是灰底、没有环；图标也不同，不靠颜色分。对着事情名第一行 */
+.lh-home .lh-col-report-top3 .lh-rp-top-btn { flex: none; width: 32px; height: 32px; min-width: 32px; min-height: 32px; margin: -5px 0; color: var(--ls-ink); background: var(--ls-ctrl); box-shadow: var(--ls-shadow-ctrl); }
+.lh-home .lh-col-report-top3 .lh-rp-top-btn:not(:disabled):hover { background: var(--ls-ctrl-hover); box-shadow: 0 0 0 1px var(--ls-ring-hover); }
+.lh-home .lh-col-report-top3 .lh-rp-top-btn.is-set { background: color-mix(in srgb, var(--ls-ink) 13%, transparent); box-shadow: none; }
+.lh-home .lh-col-report-top3 .lh-rp-top-btn.is-set:not(:disabled):hover { background: color-mix(in srgb, var(--ls-ink) 20%, transparent); box-shadow: none; }
+.lh-home .lh-col-report-top3 .lh-rp-top-ic { display: inline-flex; }
+/* 手机上画 36，看不见的点击区四边各多 4，凑够 44；行够高，不和上下行的叠在一起 */
+.lh-home.is-narrow .lh-col-report-top3 .lh-rp-top-btn { position: relative; width: 36px; height: 36px; min-width: 36px; min-height: 36px; margin: 0; }
+.lh-home.is-narrow .lh-col-report-top3 .lh-rp-top-btn::after { content: ""; position: absolute; inset: -4px; }
+@media (prefers-reduced-motion: no-preference) {
+  .lh-home .lh-col-report-top3 .lh-rp-top-btn { transition: background-color 150ms ease-out, box-shadow 150ms ease-out, transform 110ms ease-out; }
+}
 
 /* 最近 8 周：积压柱 + 心情折线 + 陶土超载柱 */
 .lh-home .lh-col-report-load .lh-rp-chart-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: var(--ls-fs-1); color: var(--ls-ink-2); margin: 0 0 6px; }

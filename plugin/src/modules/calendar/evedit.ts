@@ -77,8 +77,14 @@ function isOvernight({ day, last, from, to }: Slot): boolean {
   const s = readTime(from), e = readTime(to);
   return last === nextDay(day) && s !== null && e !== null && e <= s;
 }
-/** 跨多天：头尾不在同一天、又不是跨夜。固定为全天，不能填几点；新建和改动都按它，日历里原来就带几点的不动 */
+/** 跨多天：头尾不在同一天、又不是跨夜。新建的、由一天改成几天的固定全天；日历里原来就带几点的（keepsTimes）照样能改几点 */
 export const spansDays = (r: Slot) => r.last > r.day && !isOvernight(r);
+/** 日历里原来就跨多天又带几点（周五 18:00 到周日 20:00）：几点、日期都能改，改完还是带几点的，不变成全天 */
+export function keepsTimes(e: { start: string; end: string; allDay: boolean }): boolean {
+  return !e.allDay && spansDays(eventRange(e));
+}
+/** 几点那一栏收不收：选了几天就固定全天，原来就带几点的除外。e 是日历里原来的那条，新加的是 null */
+export const allDayOnly = (e: Parameters<typeof keepsTimes>[0] | null, r: Slot) => !(e && keepsTimes(e)) && spansDays(r);
 /** 新建的一条按上面的规则理一遍：跨多天的去掉几点变成全天 */
 export function dayRule<T extends { date: string; endDate?: string; allDay: boolean; start?: string; end?: string }>(e: T): T {
   const multi = !e.allDay && spansDays({ day: e.date, last: e.endDate ?? e.date, from: e.start ?? "", to: e.end ?? "" });
@@ -110,21 +116,21 @@ export function timedRange(day: string, from: string, last: string, to: string):
   return end > start ? { start, end } : null;
 }
 
-/** 表单里的起止和原来比改了什么；几点两格都空就是全天，填了就是有几点的，和原来不一样时互换。改成跨多天的固定全天。
- *  原来就跨多天又带几点的，起止没动就不碰它。看不懂、结束早于开始返回 null */
+/** 表单里的起止和原来比改了什么；几点两格都空就是全天，填了就是有几点的，和原来不一样时互换。改成跨多天的固定全天，
+ *  原来就跨多天又带几点的照填的几点写。看不懂、结束早于开始返回 null */
 export function eventRangeChange(event: { start: string; end: string; allDay: boolean; raw: string }, r: { day: string; last: string; from: string; to: string }): EventChange | null {
+  if (r.last < r.day) return null;
   const old = eventRange(event);
   const change: EventChange = {};
   const untouched = !event.allDay && r.day === old.day && r.last === old.last && readTime(r.from) === readTime(old.from) && readTime(r.to) === readTime(old.to);
   const last = r.last > r.day ? r.last : lastDay(r.day, r.from, r.to);
-  const allDay = (!r.from.trim() && !r.to.trim()) || (!untouched && spansDays(r));
+  const allDay = (!r.from.trim() && !r.to.trim()) || allDayOnly(event, r);
   if (allDay !== event.allDay) {
-    if (allDay) return r.last < r.day ? null : { allDay, start: r.day, end: r.last };
+    if (allDay) return { allDay, start: r.day, end: r.last };
     const timed = timedRange(r.day, r.from, last, r.to);
     return timed && { allDay, ...timed };
   }
   if (event.allDay) {
-    if (r.last < r.day) return null;
     if (r.day !== old.day) change.start = r.day;
     if (r.last !== old.last) change.end = r.last;
     return change;
@@ -139,8 +145,14 @@ export function eventRangeChange(event: { start: string; end: string; allDay: bo
   return change;
 }
 
-export function moveTimedEvent(event: { start: string; end: string }, day: string, minute: number) {
+/** 拖到 day 的 minute。grabbed 是拖的那一段在哪天：跨天的事在后面几天从 00:00 画起，拖那一段是整件挪过同样的距离，不是把开始放到那里 */
+export function moveTimedEvent(event: { start: string; end: string }, day: string, minute: number, grabbed = event.start.slice(0, 10)) {
   const startDay = event.start.slice(0, 10);
+  if (grabbed > startDay) {
+    const at = toMin(event.start.slice(11)) + Math.min(minute, DAY_END - SNAP);
+    const first = addDays(startDay, diffDays(day, grabbed) + Math.floor(at / DAY_END));
+    return shifted(event.start, event.end, `${first}T${toHm(at % DAY_END)}`);
+  }
   const sameDay = startDay === event.end.slice(0, 10);
   const nextMidnight = event.end === nextDay(startDay) + "T00:00";
   const start = toMin(event.start.slice(11));

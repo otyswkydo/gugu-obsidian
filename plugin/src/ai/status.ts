@@ -65,7 +65,7 @@ export function mountAiStatus(parent: HTMLElement, hub: AiHub, draw: Draw): () =
     let text = "";
     if (hub.login.step === 2) [state, text] = ["running", "等你登录"];
     else if (hub.login.step === 3) [state, text] = ["done", "已连接"];
-    else if (h) [state, text] = ["fail", h.kind === "login" ? "AI 还没登录" : h.kind === "quota" ? "AI 额度用完了" : h.kind === "offline" ? "连不上 AI" : "找不到 AI"];
+    else if (h) [state, text] = ["fail", h.kind === "login" ? "AI 还没登录" : h.kind === "quota" ? "AI 额度用完了" : h.kind === "offline" ? "连不上 AI" : h.kind === "region" ? "所在地区用不了" : "找不到 AI"];
     else if (log && !r) [state, text] = ["running", `AI ${log.action}中`];
     else if (log && r && !r.ok && seen !== log) [state, text] = ["fail", "AI 没做完"];
     // 格式没过检查：一直挂着，点开弹层看过才收

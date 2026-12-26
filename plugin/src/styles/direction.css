@@ -11,7 +11,7 @@
 /* 开放问题主角卡（深黑底 .ls-card-sticker 自动反白全部令牌） */
 .lh-home .ls-oq-bar { display: flex; justify-content: flex-end; align-items: center; gap: 8px; flex-wrap: nowrap; }
 .lh-home .ls-oq-bar .ls-btn { white-space: nowrap; }
-.lh-home .ls-oq-dot { flex: none; box-sizing: border-box; width: 8px; height: 8px; border-radius: 50%; }
+.lh-home .ls-oq-dot { display: inline-block; box-sizing: border-box; width: 8px; height: 8px; margin-inline-end: 8px; border-radius: 50%; vertical-align: 1px; }
 .lh-home .ls-oq-dot.is-ask { background: var(--ls-go); }
 .lh-home .ls-oq-dot.is-view { border: 2px solid var(--ls-go); }
 .lh-home .ls-oq-ctrl { display: flex; align-items: center; gap: 2px; margin-block: -4px; }
@@ -138,12 +138,12 @@
 
 /* 画像卡：一节一行，点了在原地看这一节 */
 .lh-home .lh-summary-list { display: flex; flex-direction: column; }
-.lh-home button.lh-summary-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; height: auto; min-height: 36px; padding: 6px 0; border: 0; border-bottom: 1px solid var(--ls-ring); border-radius: 0; background: transparent; box-shadow: none; color: var(--ls-ink); text-align: start; }
+.lh-home button.lh-summary-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; width: 100%; height: auto; min-height: 36px; padding: 6px 0; border: 0; border-bottom: 1px solid var(--ls-ring); border-radius: 0; background: transparent; box-shadow: none; color: var(--ls-ink); text-align: start; }
 .lh-home.is-narrow button.lh-summary-row { min-height: var(--ls-tap); }
 .lh-home button.lh-summary-row:last-child { border-bottom: 0; }
 .lh-home button.lh-summary-row:focus-visible { outline: 2px solid var(--ls-mark); outline-offset: 2px; border-radius: var(--ls-radius-xs); }
 .lh-home .lh-summary-name { flex: none; font-size: var(--ls-fs-2); }
-.lh-home .lh-summary-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lh-home .lh-summary-text { flex: 1 1 0; text-align: end; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lh-home .lh-summary-list + .lh-btns { margin-top: 8px; }
 .lh-portrait-pop:not(.is-sheet) { inline-size: min(360px, calc(100vw - 24px)); }
 .lh-portrait-said { display: flex; flex-direction: column; gap: 4px; font-size: var(--ls-fs-2); line-height: 1.6; color: var(--ls-ink); }

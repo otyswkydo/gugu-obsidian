@@ -83,8 +83,9 @@ body:not(.is-mobile) .lh-guide-tour-host { bottom: 40px; }
 .lh-guide-set { margin: 0; border-bottom: 1px solid var(--ls-ring); }
 .lh-guide-set:last-child { border-bottom: 0; }
 .lh-guide-set > button { width: 100%; height: auto; justify-content: flex-start; cursor: pointer; padding: 8px 0; font-size: var(--ls-fs-2); font-weight: 600; background: transparent; box-shadow: none; text-align: left; }
-.lh-guide-set > button::before { content: "▸"; margin-inline-end: 6px; }
-.lh-guide-set > button[aria-expanded="true"]::before { content: "▾"; }
+.lh-guide-set-ic { display: inline-flex; flex: none; margin-inline-end: 6px; color: var(--ls-ink-2); }
+.lh-guide-set-ic svg { width: 14px; height: 14px; }
+.lh-guide-set > button[aria-expanded="true"] .lh-guide-set-ic { transform: rotate(90deg); }
 .lh-guide-set-content { padding: 0 0 8px 16px; }
 .lh-guide-set p, .lh-guide-set ul { margin-block: 6px; }
 .lh-guide-set pre { white-space: pre-wrap; overflow: auto; background: var(--ls-sunk); border-radius: var(--ls-radius-m); padding: 8px; font-size: var(--ls-fs-1); }
@@ -99,6 +100,7 @@ body:not(.is-mobile) .lh-guide-tour-host { bottom: 40px; }
   .lh-guide-overlay { animation: lh-guide-fade .16s ease-out both; }
   .lh-guide-sheet { animation: ls-pop-in .22s var(--ls-ease-out) both; }
   @keyframes lh-guide-fade { from { opacity: 0; } }
+  .lh-guide-set-ic { transition: transform var(--ls-ease); }
   .lh-guide-chip { transition: background-color var(--ls-ease), color var(--ls-ease), box-shadow var(--ls-ease); }
 }
 

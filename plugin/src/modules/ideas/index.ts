@@ -8,6 +8,7 @@ import { emptyBlock, noteBlock, pager, sourceLabel, swapIn, swapTo, talkBlock, t
 // 想法模块（我的/想法）：今天这张想法卡、待回答的追问、随机三篇卡片。
 // 想法页不显示任何数字、完成率、连续天数（ADR-0001）。
 import type { App, TFile } from "obsidian";
+import { shortDate } from "../../day";
 import { P } from "../../paths";
 import type { CardContext, HomeModule } from "../../cards";
 import { mustBeLocal, unmaskIcloud } from "../../store";
@@ -124,7 +125,7 @@ async function ideaCard(el: HTMLElement, ctx: CardContext) {
   }
   if (n.thought) noteBlock(body, n.thought, "我的想法");
   for (const q of n.quotes) noteBlock(body, q.text, sourceLabel(q.source));
-  for (const qa of await readAnswers(ctx.store, "想法卡", f.basename)) talkBlock(body, qa.question, qa.answer, qa.date);
+  for (const qa of await readAnswers(ctx.store, "想法卡", f.basename)) talkBlock(body, qa.question, qa.answer, qa.date && shortDate(qa.date, ctx.today));
   if (paused && cur) {
     const bar = body.createDiv({ cls: "lh-q-row lh-snap-at" });
     bar.createSpan({ cls: "lh-meta", text: "满 8 周未答，已暂停加题" });
@@ -182,7 +183,7 @@ async function qaCard(el: HTMLElement, ctx: CardContext) {
   const { body, foot } = threadCard(el, { cls: "lh-qa", title: f.basename, onTitle: () => openFile(ctx.app, f), question: p.q, key: `qa:${f.path}` });
   // 按聊的顺序：先是引出问题的原话，再是之前的问答
   for (const q of n.quotes) noteBlock(body, q.text, sourceLabel(q.source));
-  for (const x of [...before].reverse()) talkBlock(body, x.question, x.answer, x.date);
+  for (const x of [...before].reverse()) talkBlock(body, x.question, x.answer, x.date && shortDate(x.date, ctx.today));
   writeButton(foot, ctx.app, {
     title: p.q,
     hint: "记进我的问答",

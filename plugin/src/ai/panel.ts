@@ -12,12 +12,25 @@ const secs = (ms: number) => {
   return s < 60 ? `${s} 秒` : `${Math.floor(s / 60)} 分 ${s % 60} 秒`;
 };
 
+/** 写成人话以后，命令行的原话收进 ⓘ；已经照原话写的不重复放 */
+function rawTip(el: HTMLElement, log: AiLog | null) {
+  const r = log?.result;
+  if (r?.raw && r.raw !== r.error) infoTip(el, r.raw, "报错原文");
+}
+
 /** AI 没登录：三步，一次只有一个主按钮。① 打开登录（终端里打开选的那个 AI）② 在终端里登录，插件每 5 秒查一次
  *  ③ 已连接，自动重跑刚才那件事。做完的步骤打勾，当前那一步高亮。额度用完：写恢复时间，「再试一次」。找不到命令：说清楚，「再试一次」。 */
 function healthBlock(panel: HTMLElement, hub: AiHub, kind: string, detail: string) {
   const box = panel.createDiv({ cls: "lh-ai-health", attr: { role: "status" } });
+  if (kind === "region" && hub.login.step !== 3) {
+    rawTip(box.createDiv({ cls: "lh-ai-health-title", text: "当前网络所在地区用不了" }), hub.log);
+    box.createDiv({ cls: "lh-meta", text: "换到支持的地区再试一次。" });
+    const again = box.createDiv({ cls: "lh-btns" }).createEl("button", { cls: "ls-btn-primary", text: "再试一次" });
+    again.onclick = () => void hub.retry();
+    return;
+  }
   if (kind === "quota" && hub.login.step !== 3) {
-    box.createDiv({ cls: "lh-ai-health-title", text: "AI 额度用完了" });
+    rawTip(box.createDiv({ cls: "lh-ai-health-title", text: "AI 额度用完了" }), hub.log);
     const reset = quotaReset(detail);
     box.createDiv({ cls: "lh-meta", text: reset ? `${reset} 恢复，到时再试一次。` : "额度恢复后再试一次。" });
     const again = box.createDiv({ cls: "lh-btns" }).createEl("button", { cls: "ls-btn-primary", text: "再试一次" });
@@ -25,7 +38,7 @@ function healthBlock(panel: HTMLElement, hub: AiHub, kind: string, detail: strin
     return;
   }
   if (kind === "offline" && hub.login.step !== 3) {
-    box.createDiv({ cls: "lh-ai-health-title", text: "连不上 AI" });
+    rawTip(box.createDiv({ cls: "lh-ai-health-title", text: "连不上 AI" }), hub.log);
     box.createDiv({ cls: "lh-meta", text: "可能是断网了，网络恢复后再试一次。" });
     const again = box.createDiv({ cls: "lh-btns" }).createEl("button", { cls: "ls-btn-primary", text: "再试一次" });
     again.onclick = () => void hub.retry();
@@ -195,10 +208,10 @@ export function drawPanel(panel: HTMLElement, ctx: CardContext, hub: AiHub, log:
   if (!r) {
     const step = [...log.events].reverse().find((e) => e.kind === "tool");
     if (step) panel.createDiv({ cls: "lh-ai-step lh-meta", text: step.text });
-  } else if (!r.ok && h?.kind !== "quota" && h?.kind !== "offline") {
-    // 额度用完、断网的原因上面那块已经写了，这里不重复
+  } else if (!r.ok && h?.kind !== "quota" && h?.kind !== "offline" && h?.kind !== "region") {
+    // 额度用完、断网、地区用不了的原因上面那块已经写了，这里不重复
     const reason = r.error || [...log.events].reverse().find((e) => e.kind === "error")?.text || "执行失败";
-    panel.createDiv({ cls: "lh-ai-error", text: reason });
+    rawTip(panel.createDiv({ cls: "lh-ai-error", text: reason }), log);
     // 没做完的那件还留在队里：在这里重试（答完一轮的批改也只在这里重试）；没登录、找不到命令时上面那块已有「再试一次」
     const failed = !h && hub.queue.jobs.find((j) => j.status === "失败" && j.action === log.action && j.param === log.param);
     if (failed) {

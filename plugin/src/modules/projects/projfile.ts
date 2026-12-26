@@ -247,7 +247,8 @@ export function setActionDone(text: string, raw: string, done: boolean, today: s
   return lines.join("\n");
 }
 
-const withScheduled = (body: string, date: string) =>
+/** 一行正文上的 ⏳ 换成这天（没有就加，排在 📅 前面） */
+export const withScheduled = (body: string, date: string) =>
   /⏳\s*\d{4}-\d{2}-\d{2}/u.test(body) ? body.replace(/⏳\s*\d{4}-\d{2}-\d{2}/u, `⏳ ${date}`) : /\s📅/u.test(body) ? body.replace(/\s📅/u, ` ⏳ ${date} 📅`) : `${body} ⏳ ${date}`;
 
 const withDue = (body: string, date: string) =>

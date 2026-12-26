@@ -211,9 +211,9 @@ async function projects(el: HTMLElement, ctx: CardContext) {
     const b = el.createEl("button", { cls: "ls-btn-text lh-hint-line", text: `有空名额，${laterVerb(next.project)}「${next.project.title}」` });
     b.onclick = () => laterAction(ctx, next.path, next.project, b);
   }
-  // 新项目先是「想做」，写完计划排队，用户确认后才进在做；名额满了 AI 会问替换还是排队
-  newProjectButton(el.createDiv({ cls: "lh-btns lh-proj-new-row" }), ctx);
-
+  // 新项目先是「想做」，写完计划排队，用户确认后才进在做；名额满了 AI 会问替换还是排队。
+  // 放在「在做 3/3」那一行右边：手机上不用滑过三张卡
+  ctx.headerSlot((bar) => newProjectButton(bar, ctx));
 }
 
 /** 想做和排队每行的按钮：排队（都已写完计划）=「开始做」（插件直接改在做），想做 =「规划」（先答插件写的规划询问） */

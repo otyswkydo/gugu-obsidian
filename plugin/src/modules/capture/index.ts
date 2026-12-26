@@ -1,5 +1,5 @@
 // 采集列：收件箱里还没处理的笔记。每次快速记录独立成文档。
-import { localDate, p2 } from "../../day";
+import { localDate, p2, shortDate } from "../../day";
 import { openFile } from "../../ui/open";
 import type { CardContext, HomeModule } from "../../cards";
 import { uniquePath } from "../../files";
@@ -151,7 +151,7 @@ export const capture: HomeModule = {
             const time = new Date(n.file.stat.mtime);
             const date = localDate(time);
             if (match) open.createSpan({ cls: "ls-tag lh-pill lh-inbox-dest", text: match[1].trim() });
-            open.createSpan({ cls: "lh-meta lh-inbox-time", text: date === ctx.today ? `${p2(time.getHours())}:${p2(time.getMinutes())}` : `${date.slice(5, 7)}-${date.slice(8, 10)}` });
+            open.createSpan({ cls: "lh-meta lh-inbox-time", text: date === ctx.today ? `${p2(time.getHours())}:${p2(time.getMinutes())}` : shortDate(date, ctx.today) });
           });
           open.onclick = () => openFile(ctx.app, n.file);
           const del = row.createEl("button", { cls: "ls-btn-icon", attr: { "aria-label": "删除" } });

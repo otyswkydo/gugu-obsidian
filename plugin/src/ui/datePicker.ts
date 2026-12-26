@@ -6,7 +6,7 @@ import { slideIn } from "./slide";
 // 一个月的格子（周一开头），上面左右翻月。可以不选的（待办），再点一下选中的那天就清掉。
 // 待办、日历「换到哪天」、新建事件都用这一个，不用系统的 date 输入（各平台长得不一样，手机上是滚轮）。
 // 日程用一格「日期」（dateRange）：点开一次月历，上面「开始」「结束」两格写着现在是哪几天、正在选哪一格。点一天是开始，接着点的是结束；
-// 只想往后延，点「结束」那格再点一天。选结束时点了更早的就从它重新开始。
+// 只想往后延，点「结束」那格再点一天；已经是几天的只想改开头，点「开始」那格再点一天，结束不变。选结束时点了更早的就从它重新开始。
 // 键盘：方向键挪一天/一周，PageUp/PageDown 翻月，Shift+PageUp/PageDown 翻年，Home/End 到本周头尾，Enter/空格选中。
 
 export interface DateGridOpts {
@@ -33,13 +33,21 @@ interface SpanGridOpts {
 /** 选一段日子的先后：先开始、再结束。at 是正在选哪一格，aim 是点了某一格 */
 export function spanPicker(initial: DateSpan) {
   let sel = initial, at: "start" | "end" = "start";
+  /** 点了「开始」那格、原来就是几天的：只改开头，结束不动 */
+  let onlyStart = false;
   return {
     get sel() { return sel; },
     get at() { return at; },
-    get hint() { return at === "start" ? "先点开始那天，再点结束那天" : "再点结束那天"; },
-    aim(which: "start" | "end") { at = which; },
+    get hint() { return onlyStart ? "点新的开始那天，结束不变" : at === "start" ? "先点开始那天，再点结束那天" : "再点结束那天"; },
+    aim(which: "start" | "end") { at = which; onlyStart = which === "start" && sel.end > sel.start; },
     /** 点了一天；返回选完没有 */
     pick(d: string): boolean {
+      if (onlyStart && d <= sel.end) {
+        sel = { start: d, end: sel.end };
+        onlyStart = false;
+        return true;
+      }
+      onlyStart = false;
       const done = at === "end" && d >= sel.start;
       sel = { start: done ? sel.start : d, end: d };
       at = done ? "start" : "end";

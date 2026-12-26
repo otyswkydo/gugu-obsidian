@@ -125,6 +125,7 @@ body.theme-dark {
   }
   body.theme-dark {
     --ls-glass: var(--ls-sunk); --ls-glass-fx: none;
+    --ls-ink-2: #a09f99; --ls-ink-3: #8d8c86; /* 浮层实底比毛玻璃亮，灰字跟着提一点，不低于 4.5:1 */
     --ls-ring-strong: rgba(255,255,255,.24);
   }
 }
@@ -136,7 +137,7 @@ body.theme-dark {
   }
   body.theme-dark {
     --ls-glass: var(--ls-sunk); --ls-glass-fx: none;
-    --ls-ink-2: #c9c9c4; --ls-accent: #f08a74; --ls-accent-fg: #f49b87;
+    --ls-ink-2: #c9c9c4; --ls-ink-3: #a3a29c; --ls-accent: #f08a74; --ls-accent-fg: #f49b87;
     --ls-ring: rgba(255,255,255,.32); --ls-ring-strong: rgba(255,255,255,.52); --ls-ring-hover: rgba(255,255,255,.78);
   }
   :is(.lh-home, .ls-surface) .ls-tag:is(.ls-tag-alert, .ls-tag-warn) { box-shadow: inset 0 0 0 1px currentColor; }
@@ -154,7 +155,8 @@ body.theme-dark {
   --ls-ink-2: var(--ls-hero-ink-2);
   --ls-ink-3: var(--ls-hero-ink-2);
   --ls-ring: var(--ls-hero-ring);
-  --ls-ring-strong: var(--ls-hero-ring);
+  --ls-ring-strong: color-mix(in srgb, var(--ls-hero-ink) 36%, transparent); /* 按钮描边：和卡底对比 3:1 以上，看得出是按钮 */
+  --ls-shadow-ctrl: 0 0 0 1px var(--ls-ring-strong);
   --ls-ring-hover: color-mix(in srgb, var(--ls-hero-ink) 32%, transparent);
   --ls-sunk: var(--ls-hero-sunk);
   --ls-sunk-soft: var(--ls-hero-sunk);
@@ -211,7 +213,7 @@ body.theme-dark {
 .lh-home .lh-sections.lh-bento > .lh-col > .lh-col-body { flex: 1 1 auto; min-height: 0; }
 
 /* 卡片被同排拉高时，里面的小窗跟着占满，按钮贴着卡底（snapWindow 的 is-grow） */
-.lh-home .lh-bento > :is([data-card="vision"], [data-card="works"], [data-card="ideas"], [data-card="qa"], [data-card="openq"], [data-card="events"], [data-card="report-adjust"]) :is(.lh-card, .lh-card-body, .lh-thread) { display: flex; flex-direction: column; flex: 1 1 auto; }
+.lh-home .lh-bento > :is([data-card="vision"], [data-card="works"], [data-card="ideas"], [data-card="qa"], [data-card="openq"], [data-card="events"], [data-card="report-adjust"]):not(.is-col-empty) :is(.lh-card, .lh-card-body, .lh-thread) { display: flex; flex-direction: column; flex: 1 1 auto; }
 .lh-home .lh-bento .lh-thread-foot { margin-top: auto; }
 
 /* 宽档（≥1100px）：12 列照原型排布（包在容器查询里，防止高权重 :has 规则渗入 6 列中档触发隐式列） */
@@ -421,6 +423,11 @@ body.theme-dark {
 .lh-home.is-narrow .lh-sections.lh-bento > .lh-col { grid-column: 1 / -1 !important; grid-row: auto !important; min-height: 0; }
 .lh-home.is-narrow .lh-bento-today > [data-card="ai-bar"] { display: none; }
 
+/* 点了会展开或换页的行尾小箭头（画像一节、「排队 N」、「已归档 N 张」）：看得出能点 */
+:is(.lh-home, .ls-surface) .ls-go-ic { display: inline-flex; flex: none; color: var(--ls-ink-3); }
+:is(.lh-home, .ls-surface) .ls-go-ic svg { width: 14px; height: 14px; }
+:is(.lh-home, .ls-surface) .ls-btn-text > .ls-go-ic { margin-inline: -4px -4px; }
+
 /* ── 按钮（四种都是胶囊，只有图标的是圆的） ── */
 :is(.lh-home, .ls-surface) :is(.ls-btn-primary, .ls-btn, .ls-btn-text, .ls-btn-icon) {
   display: inline-flex; align-items: center; justify-content: center; gap: 6px;
@@ -435,6 +442,8 @@ body.theme-dark {
 :is(.lh-home, .ls-surface) .ls-btn:not(:disabled):hover {
   background: var(--ls-ctrl-hover); box-shadow: 0 0 0 1px var(--ls-ring-hover);
 }
+/* 黑底主角卡里描边平时就亮，悬停再亮一点 */
+:is(.lh-home, .ls-surface) .ls-card-sticker .ls-btn:not(:disabled):hover { box-shadow: 0 0 0 1px color-mix(in srgb, var(--ls-hero-ink) 56%, transparent); }
 .lh-home .ls-btn-primary,
 .ls-surface .ls-btn-primary {
   background: var(--ls-primary); color: var(--ls-primary-ink); border: 0;
@@ -507,6 +516,14 @@ body.theme-dark {
 :is(.lh-home, .ls-surface) .ls-btn:focus-visible { box-shadow: var(--ls-shadow-ctrl); }
 :is(.lh-home, .ls-surface) :is(.ls-btn-text, .ls-btn-icon):focus-visible { box-shadow: none; }
 
+/* 设置页里 Obsidian 设置行的单行输入框：和上面步骤框里的一样是胶囊 */
+.lh-settings .setting-item-control input[type="text"] {
+  box-sizing: border-box; height: 36px; padding: 0 14px; border: 1px solid var(--ls-ring-strong); border-radius: var(--ls-radius-field);
+  background-color: var(--ls-card); color: var(--ls-ink); box-shadow: none; font-size: var(--ls-fs-2);
+}
+.lh-settings .setting-item-control input[type="text"]:hover { border-color: var(--ls-ring-hover); }
+.lh-settings .setting-item-control input[type="text"]:focus { border-color: var(--ls-mark); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ls-mark) 10%, transparent); outline: none; }
+.is-phone .lh-settings .setting-item-control input[type="text"] { height: var(--ls-tap); }
 /* 设置页里 Obsidian 设置行的按钮：同一套主、次、危险按钮（.lh-settings 只包我们自己的设置页） */
 .lh-settings .setting-item-control button:not(.clickable-icon, .stepper-button) {
   height: auto; min-height: 36px; padding: 0 16px; border: 0; border-radius: var(--ls-radius-btn); corner-shape: round;
@@ -680,7 +697,8 @@ body.theme-dark {
 :is(.lh-home, .ls-surface) .lh-pf-dd-item:disabled { opacity: .45; cursor: default; }
 :is(.lh-home, .ls-surface) .lh-pf-dd-ck { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; flex: none; color: var(--ls-ink); }
 :is(.lh-home, .ls-surface) .lh-pf-dd-ck svg { width: 14px; height: 14px; }
-:is(.lh-home, .ls-surface) .lh-pf-dd-label { flex: 1; min-width: 0; font-weight: 600; }
+:is(.lh-home, .ls-surface) .lh-pf-dd-label { flex: 1; min-width: 0; font-weight: 400; }
+:is(.lh-home, .ls-surface) .lh-pf-dd-item[aria-checked="true"] .lh-pf-dd-label { font-weight: 600; }
 :is(.lh-home, .ls-surface) .lh-pf-dd hr,
 .ls-surface.lh-pf-dd hr { border: 0; border-top: 1px solid var(--ls-ring); margin: 4px 0; }
 
@@ -786,6 +804,7 @@ body.theme-dark {
 :is(.is-narrow, .ls-compact) .lh-info { position: relative; }
 :is(.is-narrow, .ls-compact) .lh-info::before { content: ""; position: absolute; inset: -12px; }
 .lh-info-pop { max-width: 280px; white-space: pre-line; padding: 8px 12px; font-size: var(--ls-fs-1); line-height: 1.5; color: var(--ls-ink); }
+.lh-info-inline { margin: 6px 0; padding: 8px 12px; border-radius: var(--ls-radius-m); background: var(--ls-sunk-soft); line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; user-select: text; }
 :is(.lh-home, .ls-surface) .lh-empty-state { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 :is(.lh-home, .ls-surface) .lh-empty-state.is-centered { flex-direction: column; justify-content: center; gap: 12px; padding: 48px 16px; text-align: center; }
 :is(.lh-home, .ls-surface) .lh-empty-state.is-centered .lh-empty-line { font-size: var(--ls-fs-2); font-weight: 600; color: var(--ls-ink); }
@@ -848,7 +867,7 @@ body.theme-dark {
 /* ── 想法/追问/开放问题共用骨架（ui/threadCard.ts） ── */
 .lh-home .lh-thread { display: flex; flex-direction: column; gap: 8px; }
 .lh-home .lh-thread-top { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 28px; }
-.lh-home button.lh-thread-name { flex: 0 1 auto; min-width: 0; height: auto; padding: 0; border: 0; background: none; box-shadow: none; font-size: var(--ls-fs-2); font-weight: 600; color: var(--ls-ink); text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.lh-home button.lh-thread-name { flex: 0 1 auto; min-width: 0; height: auto; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; font-size: var(--ls-fs-2); font-weight: 600; color: var(--ls-ink); text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
 .lh-home button.lh-thread-name:hover { text-decoration: underline; }
 .lh-home button.lh-thread-name:focus-visible { outline: 2px solid var(--ls-mark); outline-offset: 2px; border-radius: var(--ls-radius-s); }
 .lh-home .lh-thread-top > .lh-pager, .lh-home .lh-thread-top > .ls-oq-ctrl { margin-left: auto; flex: none; }

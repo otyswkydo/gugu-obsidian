@@ -60,6 +60,16 @@ let turning = false;
 let shownPage: { el: HTMLElement; view: string; day: string } | null = null;
 const VIEWS = ["日", "周", "月"] as const;
 
+/** 从别的页打开日历，直接看 day 的日视图 */
+export async function openCalendarDay(ctx: CardContext, day: string) {
+  view = "日";
+  anchor = day === ctx.today ? null : day;
+  timelineScroll.delete(ctx.store);
+  const showing = !!shownPage?.el.isConnected; // 另一个窗口正开着日历：换页不会重画它
+  await ctx.plugin.open("calendar");
+  if (showing) ctx.plugin.refreshHomes();
+}
+
 async function calendarCard(el: HTMLElement, ctx: CardContext) {
   const dir = slideDir;
   const paging = turning;

@@ -27,6 +27,12 @@ export function enter(el: HTMLElement) {
   el.animate([{ opacity: 0, transform: "translateY(-4px)" }, { opacity: 1, transform: "none" }], { duration: 180, easing: EASE });
 }
 
+/** 按钮里换了一个图标：新图标从小弹到正常大小（同勾选圈的回弹） */
+export function pop(el: HTMLElement) {
+  if (reduce() || typeof el.animate !== "function") return;
+  el.animate([{ opacity: 0, transform: "scale(.6)" }, { opacity: 1, transform: "none" }], { duration: 240, easing: "cubic-bezier(.34, 1.45, .64, 1)" }); // 同 --ls-spring
+}
+
 /** 离开动画播完后操作没成（比如校验没过）：把这一行还原 */
 export function stay(el: HTMLElement) {
   for (const a of el.getAnimations?.() ?? []) a.cancel();

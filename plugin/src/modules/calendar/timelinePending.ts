@@ -1,7 +1,7 @@
 import { tooltip } from "../../ui/tooltip";
 import { Notice, setIcon } from "obsidian";
 import { pending, type PlanItem } from "./plan";
-import { evColor, plainText as plain } from "./layout";
+import { paintEv, plainText as plain } from "./layout";
 import { nextFree } from "../../blocks";
 import { dropClaimed } from "../../today";
 import { busyOn, lenOf, md, place, type PlannerDeps } from "./timelineShared";
@@ -41,7 +41,7 @@ function pendingRow(parent: HTMLElement, it: PlanItem, d: PlannerDeps) {
   const { ctx } = d;
   const mins = lenOf(it, d.set);
   const row = parent.createDiv({ cls: "lh-pi " + (it.kind === "action" ? "kind-project" : "kind-todo"), attr: { "data-key": it.key } });
-  row.style.setProperty("--ev", evColor(it.color));
+  paintEv(row, it.color);
   const detail = [plain(it.text), it.label, `${mins} 分钟`, it.block.rolled && `顺延 ${it.block.rolled} 次`].filter(Boolean).join("\n");
   tooltip(row, detail, false);
   const content = row.createDiv({ cls: "lh-pi-content" });

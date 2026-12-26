@@ -8,6 +8,7 @@ import { emptyBlock, noteBlock, pager, swapIn, swapTo, talkBlock, threadCard, wr
 // 卡里标题、AI 出的问题，小窗里 AI 的看法和之前写过的，卡底「写下想法」；落地／解开／放下在 ⋯ 里；
 // 卡头「挂开放问题」「已结束 N」。逻辑在 openq.ts。
 import { Notice, setIcon } from "obsidian";
+import { shortDate } from "../../day";
 import type { CardContext } from "../../cards";
 import { readDeviceState, updateDeviceState } from "../../deviceState";
 import { isSheet, popup } from "../../ui/popup";
@@ -89,7 +90,7 @@ function endedRows(parent: HTMLElement, anchor: HTMLElement, ctx: CardContext, e
       const row = parent.createDiv({ cls: "lh-oq-ended-row" });
       const main = row.createDiv();
       main.createEl("strong", { text: oqTitle(q) });
-      const detail = [q.ended, q.reason || q.to].filter(Boolean).join("　");
+      const detail = [q.ended && shortDate(q.ended, ctx.today), q.reason || q.to].filter(Boolean).join("　");
       if (detail) main.createDiv({ cls: "lh-oq-ended-detail", text: detail });
       const b = row.createEl("button", { cls: "ls-btn-text", text: "重新挂上", attr: { type: "button" } });
       b.onclick = async () => {
@@ -130,14 +131,17 @@ function markSeen(ctx: CardContext, q: OpenQ, seen: SeenViews) {
 /** 一条开放问题：和想法卡同一个骨架。标题行右边小点、优先级、⋯；问题是 AI 出的「继续思考」；小窗里 AI 的看法和之前写过的 */
 async function card(el: HTMLElement, ctx: CardContext, q: OpenQ, seen: SeenViews) {
   const question = q.pending[0];
-  const { top, body, foot } = threadCard(el, {
-    cls: "ls-oq-card", title: oqTitle(q), titleLabel: `打开笔记：${q.name}`, onTitle: () => openPath(ctx.app, q.path),
+  // 小点：实心 = 有题没答，空心圈 = 看法有更新（形状区分，不只靠颜色）
+  const dot = hasDot(q, seen) ? (q.pending.length ? "有一道题待答" : "AI 的看法有更新") : "";
+  const { top, name, body, foot } = threadCard(el, {
+    cls: "ls-oq-card", title: oqTitle(q), titleLabel: `打开笔记：${q.name}${dot && `，${dot}`}`, onTitle: () => openPath(ctx.app, q.path),
     question: question ?? "还没有新问题", muted: !question, key: `openq:${q.path}`,
   });
-  // 小点：实心 = 有题没答，空心圈 = 看法有更新（形状区分，不只靠颜色）
-  if (hasDot(q, seen)) {
-    const tip = q.pending.length ? "有一道题待答" : "AI 的看法有更新";
-    tooltip(top.createSpan({ cls: `ls-oq-dot ${q.pending.length ? "is-ask" : "is-view"}`, attr: { role: "img", "aria-label": tip } }), tip);
+  // 放在标题文字最前面：标题折行也跟着标题，不会跑到「高」旁边像在标优先级
+  if (dot) {
+    const el = createSpan({ cls: `ls-oq-dot ${q.pending.length ? "is-ask" : "is-view"}`, attr: { "aria-hidden": "true" } });
+    name.prepend(el);
+    tooltip(el, dot);
   }
   const ctrl = top.createDiv({ cls: "ls-oq-ctrl" });
   if (q.proposal) {
@@ -180,10 +184,11 @@ async function card(el: HTMLElement, ctx: CardContext, q: OpenQ, seen: SeenViews
       line.createSpan({ text: v });
     }
   }, "AI 的看法");
-  for (const a of await answeredQs(ctx.store, q.name).catch(() => [])) talkBlock(body, a.question, a.answer, a.date, () => openPath(ctx.app, a.path));
+  for (const a of await answeredQs(ctx.store, q.name).catch(() => [])) talkBlock(body, a.question, a.answer, a.date && shortDate(a.date, ctx.today), () => openPath(ctx.app, a.path));
   if (!body.childElementCount) emptyBlock(body, "暂无看法");
   writeButton(foot, ctx.app, {
     title: question ?? "",
+    primary: true,
     hint: "记进我的问答，并留作线索",
     submit: async (text) => {
       await answerOpenQ(ctx.store, q.path, question!, text, ctx.today);

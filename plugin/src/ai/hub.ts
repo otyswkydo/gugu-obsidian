@@ -16,11 +16,11 @@ import { updateDeviceState } from "../deviceState";
 import { nodeSnapshot } from "./snapshot";
 import { AiRunner, type RunResult } from "./runner";
 import { AiQueue, type Job, type JobResult } from "./queue";
-import type { AiEvent } from "./stream";
+import { parseStreamLine, type AiEvent } from "./stream";
 import { F } from "../paths";
 import { inboxPrefix } from "../import/batch";
 export type { LoginState } from "./doctor";
-import { type LoginState, parseLoginStatus, AUTH_PROMPT, HEALTH_TEXT, candidates, classify, loginScript, quotaReset, type AiHealth } from "./doctor";
+import { type LoginState, parseLoginStatus, AUTH_PROMPT, HEALTH_TEXT, candidates, classify, cleanStderr, isRegionError, loginScript, maskSecrets, plainReason, saysWhy, type AiHealth } from "./doctor";
 import { parseCodexModels, parseAgyModels, type Engine, type ModelInfo } from "./engines";
 
 /** 找到的 claude 完整路径：只存在这台设备（本地存储），换设备各找各的 */
@@ -379,7 +379,7 @@ export class AiHub {
   }
 
   /** 设置里的「检查连接」：跑一次 claude -p "ok"，看是已连接、未登录还是找不到命令 */
-  async check(): Promise<{ kind: AiHealth; text: string; path: string | null }> {
+  async check(): Promise<{ kind: AiHealth; text: string; path: string | null; raw?: string }> {
     let path: string;
     try {
       path = await this.resolve(this.commandName());
@@ -397,9 +397,15 @@ export class AiHub {
         const text = [out, errOut, extra].join("\n");
         const k = kind ?? classify(text, typeof code === "number" ? code : 1);
         if (k === "ok") this.health = null;
-        // 给人看的一句：命令自己说的话（例如「Not logged in · Please run /login」），没有才用报错
-        const said = [out, errOut].join("\n").split("\n").map((l) => l.trim()).filter(Boolean)[0];
-        res({ kind: k, text: k === "ok" ? HEALTH_TEXT.ok : k === "login" ? "要在终端里登录一次" : said ?? (extra || HEALTH_TEXT[k]), path });
+        if (k === "ok") return res({ kind: k, text: HEALTH_TEXT.ok, path });
+        // 命令自己说的话：先找输出流里报的错，再找它说的第一句、报错输出的第一行；一行行的 JSON 不给人看
+        const events = out.split("\n").flatMap((l) => parseStreamLine(l));
+        const said = events.filter((e) => e.kind === "error" && saysWhy(e.text)).pop()?.text
+          ?? events.find((e) => e.kind === "text")?.text
+          ?? cleanStderr(errOut).split("\n").find((l) => l.trim())?.trim();
+        const raw = maskSecrets(said ?? extra);
+        const shown = k === "login" ? "要在终端里登录一次" : plainReason(k, `${said ?? ""}\n${text}`) ?? (raw || HEALTH_TEXT[k]);
+        res({ kind: k, text: shown, path, ...(raw && raw !== shown && { raw }) });
       };
       const child = cp.spawn(path, buildArgv(this.settings().template, { prompt: "只回复两个字母：ok", tools: [], root: this.roots() }).args, { cwd: this.base, env: binEnv(path), stdio: ["ignore", "pipe", "pipe"] });
       const stop = () => { try { child.kill("SIGKILL"); } catch { /* 已经退出 */ } };
@@ -488,15 +494,15 @@ export class AiHub {
       }
       // 没跑通：认一认是不是没登录、额度用完、找不到命令，面板上给出怎么办
       if (!result.ok && !result.denied) {
-        const text = [result.error, result.result, ...log.events.slice(-8).map((e) => e.text)].join("\n");
-        const kind = classify(text, result.code);
-        if (kind !== "ok" && kind !== "error") this.health = { kind, detail: text };
-        // 额度用完时命令行只给「退出码 1」：任务列表和面板上改写成人话
-        if (kind === "offline") result.error = "连不上 AI，可能是断网了";
-        if (kind === "quota") {
-          const reset = quotaReset(text);
-          result.error = `额度用完了${reset ? `，${reset} 恢复` : ""}`;
-        }
+        // 自动重试过的只看最后一次：前面几次的报错不算这一次的原因
+        const last = log.events.slice(log.events.findLastIndex((e) => !!e.retry) + 1);
+        const text = [result.error, result.raw ?? "", result.result, ...last.slice(-8).map((e) => e.text)].join("\n");
+        let kind = classify(text, result.code || 1);
+        // 「某某在你的地区没有」也可能是 AI 在说笔记里的事：命令行自己报的才算
+        if (kind === "region" && !isRegionError(`${result.error}\n${result.raw ?? ""}`)) kind = "error";
+        if (kind !== "error") this.health = { kind, detail: text };
+        // 任务列表和面板上写人话，原文留在 result.raw
+        result.error = plainReason(kind, text) ?? result.error;
       }
       log.result = result;
       this.emit();
